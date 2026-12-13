@@ -8,7 +8,9 @@
   },
   "scripts": {
     "dev": "node tooling/dev.mjs",
+    "dev:invite": "node tooling/dev.mjs invite",
     "dev:db": "node tooling/dev.mjs db",
+    "dev:db-clear": "node tooling/dev.mjs db-clear",
     "dev:backend": "node tooling/dev.mjs backend",
     "dev:frontend": "node tooling/dev.mjs frontend",
     "build": "docker build --tag entrypact:local .",

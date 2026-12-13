@@ -35,8 +35,37 @@ function localPassword(file = '.db-password') {
   return readFileSync(path, 'utf8').trim();
 }
 
-const password = wants('db') || wants('backend') ? localPassword() : undefined;
+const password = wants('db') || wants('backend') || ['invite', 'db-clear'].includes(target) ? localPassword() : undefined;
 const databaseUrl = `postgres://entrypact:${encodeURIComponent(password ?? '')}@127.0.0.1:54329/entrypact`;
+
+if (target === 'db-clear') {
+  try {
+    await import('tsx/esm');
+    const { clearDevelopmentDatabase } = await import('@backend/dev-database');
+    // Only the fixed loopback database above. Never accept a URL from the shell.
+    await clearDevelopmentDatabase(databaseUrl, { ...process.env, DOCS_OIDC_SECRET: localPassword('.docs-secret') });
+    process.stdout.write('Development database cleared. Migrations applied and configured clients restored.\n');
+    process.exit(0);
+  }
+  catch {
+    process.stderr.write('Could not reset the local database. Check pnpm dev or pnpm dev:db, configuration and migrations.\n');
+    process.exit(1);
+  }
+}
+
+if (target === 'invite') {
+  try {
+    await import('tsx/esm');
+    const { developmentInvitation } = await import('./dev-invite.mjs');
+    const message = await developmentInvitation('http://127.0.0.1:4322', databaseUrl);
+    process.stdout.write(message + '\n');
+    process.exit(0);
+  }
+  catch {
+    process.stderr.write('Could not issue a development invitation. Start pnpm dev and retry when the API and database are ready.\n');
+    process.exit(1);
+  }
+}
 
 const dbEnv = { ...process.env, ENTRYPACT_DEV_PASSWORD: password };
 
