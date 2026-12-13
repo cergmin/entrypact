@@ -13,6 +13,9 @@
 !packages/frontend/src/**
 !packages/backend/src/**/*.ts
 !packages/backend/env.d.ts
+!packages/backend/build.mjs
+!packages/backend/drizzle/*.sql
+!packages/backend/drizzle/meta/_journal.json
 !packages/backend/drizzle.config.ts
 !packages/common/**/*.ts
 **/node_modules

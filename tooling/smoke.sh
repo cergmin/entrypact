@@ -4,6 +4,9 @@ set -euo pipefail
 export ENTRYPACT_DEV_PASSWORD
 ENTRYPACT_DEV_PASSWORD=$(openssl rand -hex 24)
 export DATABASE_URL="postgres://entrypact:$ENTRYPACT_DEV_PASSWORD@db:5432/entrypact"
+export BETTER_AUTH_SECRET DOCS_OIDC_SECRET
+BETTER_AUTH_SECRET=$(openssl rand -hex 32)
+DOCS_OIDC_SECRET=$(openssl rand -hex 32)
 export HTTP_PORT=0
 project="entrypact-smoke-$(openssl rand -hex 6)"
 compose() {
@@ -19,7 +22,8 @@ trap 'cleanup "$?"' EXIT
 compose up --detach --wait --wait-timeout 90
 
 url="http://$(compose port entrypact 3000)"
-status=$(curl --silent --show-error --fail --retry 10 --retry-connrefused --retry-delay 1 \
+# Docker can accept the connection and return an empty reply while Node starts.
+status=$(curl --silent --show-error --fail --retry 10 --retry-all-errors --retry-delay 1 \
   --max-time 5 --output /dev/null --write-out '%{http_code}' "$url/api/ready")
 echo "GET /api/ready returned $status"
 test "$status" = 204

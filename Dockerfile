@@ -14,7 +14,7 @@ COPY packages/ packages/
 RUN --network=none pnpm build:frontend && pnpm build:backend
 
 FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:98f3e55809fbef854a14bbcfc7a83e70906ff818643b60ff1c997a1c9ff49ac9
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 STATIC_DIR=/app/frontend
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 STATIC_DIR=/app/frontend ENTRYPACT_MIGRATIONS=/app/backend/drizzle
 COPY --from=build --chmod=a=rX /workspace/dist/ /app/
 WORKDIR /app
 USER 65532:65532

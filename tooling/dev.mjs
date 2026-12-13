@@ -23,9 +23,9 @@ async function checkPort(port) {
 if (wants('frontend')) await checkPort(4321);
 if (wants('backend')) await checkPort(4322);
 
-function localPassword() {
+function localPassword(file = '.db-password') {
   mkdirSync('storage', { recursive: true, mode: 0o700 });
-  const path = 'storage/.db-password';
+  const path = `storage/${file}`;
   try {
     writeFileSync(path, randomBytes(32).toString('hex'), { flag: 'wx', mode: 0o600 });
   }
@@ -36,6 +36,8 @@ function localPassword() {
 }
 
 const password = wants('db') || wants('backend') ? localPassword() : undefined;
+const databaseUrl = `postgres://entrypact:${encodeURIComponent(password ?? '')}@127.0.0.1:54329/entrypact`;
+
 const dbEnv = { ...process.env, ENTRYPACT_DEV_PASSWORD: password };
 
 function start(command, args, options = {}) {
@@ -85,7 +87,11 @@ if (wants('backend')) {
       ...process.env,
       HOST: '127.0.0.1',
       PORT: '4322',
-      DATABASE_URL: `postgres://entrypact:${password}@127.0.0.1:54329/entrypact`,
+      ENTRYPACT_DEV_ORIGIN: 'http://localhost:4321',
+      ENTRYPACT_PROXY_SECRET: localPassword('.proxy-secret'),
+      BETTER_AUTH_SECRET: localPassword('.auth-secret'),
+      DOCS_OIDC_SECRET: localPassword('.docs-secret'),
+      DATABASE_URL: databaseUrl,
     },
   });
 }

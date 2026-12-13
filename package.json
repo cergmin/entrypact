@@ -14,7 +14,7 @@
     "build": "docker build --tag entrypact:local .",
     "scan:image": "node tooling/scan-image.mjs",
     "build:frontend": "pnpm --dir packages/frontend build",
-    "build:backend": "tsc -p packages/backend && esbuild packages/backend/src/server.ts --bundle --platform=node --target=node26 --format=esm --minify --outfile=dist/backend/server.mjs",
+    "build:backend": "tsc -p packages/backend && node packages/backend/build.mjs",
     "format": "eslint . --fix --fix-type layout",
     "lint": "eslint . --max-warnings 0 && stylelint \"packages/frontend/src/**/*.{css,astro}\" --allow-empty-input",
     "typecheck": "pnpm --dir packages/frontend exec astro sync && tsc -p packages/common && tsc -p packages/frontend && tsc -p packages/backend && tsc -p . && pnpm --dir tooling exec astro-check --root ../packages/frontend",
