@@ -86,7 +86,11 @@ jobs:
         if: *installed
       - run: pnpm build:backend
         if: *installed
-      - name: Lint GitHub Actions workflows and the smoke test
+      - run: pnpm test:integration
+        if: *installed
+      - run: pnpm test:browser --built
+        if: *installed
+      - name: Lint GitHub Actions workflows and test scripts
         if: ${{ !cancelled() }}
         # actionlint 1.7.12 predates cache-mode and the concurrency queue.
         run: |
@@ -96,7 +100,7 @@ jobs:
             --mount "type=bind,source=$PWD,target=/repo,readonly" --workdir /repo \
             --entrypoint sh rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
             -ec 'actionlint -ignore "^unexpected key \"queue\" for \"concurrency\" section\." \
-              -ignore "^unexpected key \"cache-mode\" for \"workflow\" section\." && shellcheck tooling/smoke.sh'
+              -ignore "^unexpected key \"cache-mode\" for \"workflow\" section\." && shellcheck tooling/smoke.sh tooling/test.sh'
 
   security:
     permissions: *checkoutAccess

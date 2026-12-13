@@ -1,0 +1,36 @@
+services:
+  db:
+    extends:
+      file: ../compose.dev.yaml
+      service: db
+    container_name: !reset null
+    ports: !override ["127.0.0.1::5432"]
+    volumes: !reset []
+  browser:
+    image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+    init: true
+    shm_size: 1gb
+    working_dir: /suite
+    user: "${TEST_UID}:${TEST_GID}"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      HOME: /tmp
+      DATABASE_URL: postgres://entrypact:${ENTRYPACT_DEV_PASSWORD}@db:5432/entrypact
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      DOCS_OIDC_SECRET: ${DOCS_OIDC_SECRET}
+      ENTRYPACT_BOOTSTRAP_CODE: ${ENTRYPACT_BOOTSTRAP_CODE}
+      ENTRYPACT_MIGRATIONS: dist/backend/drizzle
+      ENTRYPACT_DEV_ORIGIN: http://localhost:4321
+      STATIC_DIR: dist/frontend
+      PORT: 4321
+    volumes:
+      - ../dist/frontend:/suite/dist/frontend:ro
+      - ../dist/backend:/suite/dist/backend:ro
+      - ../example/config:/suite/example/config:ro
+      - ../node_modules:/suite/node_modules:ro
+      - ../tests/totp.mjs:/suite/tests/totp.mjs:ro
+      - ../tests/browser:/suite/tests/browser:ro
+      - ../tests/screenshots:/suite/tests/screenshots:${SNAPSHOT_ACCESS:-ro}
+      - ../test-results:/suite/test-results
+    entrypoint: [node, node_modules/@playwright/test/cli.js, test, -c, tests/browser/playwright.config.mjs]

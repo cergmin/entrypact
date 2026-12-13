@@ -4,6 +4,7 @@ node_modules/
 .astro/
 dist/
 coverage/
+/test-results/
 *.tsbuildinfo
 *.log
 .DS_Store

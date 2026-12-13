@@ -22,7 +22,11 @@
     "typecheck": "pnpm --dir packages/frontend exec astro sync && tsc -p packages/common && tsc -p packages/frontend && tsc -p packages/backend && tsc -p . && pnpm --dir tooling exec astro-check --root ../packages/frontend",
     "check:example": "docker compose -f example/docker-compose.yml config --quiet",
     "test:unit": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
+    "test:integration": "bash tooling/test.sh integration",
+    "test:browser": "bash tooling/test.sh browser",
+    "test:screenshots": "bash tooling/test.sh screenshots",
     "test": "pnpm test:unit && node --import tsx --test tooling/*.test.mjs tooling/*.test.ts",
+    "test:all": "pnpm check && pnpm test:integration && pnpm test:browser",
     "check": "pnpm run lint && pnpm run typecheck && pnpm test"
   },
   "devDependencies": {
