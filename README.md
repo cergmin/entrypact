@@ -44,6 +44,20 @@ The backend uses Drizzle ORM and Postgres.js. [Drizzle Kit](packages/backend/dri
 
 The [deployment example](example/README.md) serves static files and the API on one HTTP port. It runs the image as UID/GID 65532 with a read-only filesystem. Supply a PostgreSQL connection string at runtime. Both host builds run independently of Docker.
 
+### Continuous integration
+
+[GitHub Actions](.github/workflows/ci.yml) checks each commit listed in a push and includes the tip once. Pull requests also check the proposed merge. Use **Actions → CI → Run workflow** to check a branch or tag manually. Pushes over the [256-entry matrix limit](https://docs.github.com/en/actions/reference/limits) fail during revision selection.
+
+| Job | Checks |
+| --- | --- |
+| Quality | Frozen install, ESLint, Stylelint, TypeScript, Astro diagnostics, tests, both host builds, actionlint and ShellCheck |
+| Security | Trivy secret scan of the checkout and `pnpm audit --audit-level high` including development dependencies |
+| Production | Compose validation, Docker build checks, image build, Trivy image scan and a PostgreSQL smoke test |
+
+Any detected secret, High or Critical vulnerability or scanner error fails CI. The checkout scan reports file paths and rule identifiers. The image report stays on the runner. CI requires no deployment credentials and publishes no images.
+
+After `pnpm build && pnpm scan:image`, run `bash tooling/smoke.sh` from the repository root with Docker Compose, OpenSSL, curl and jq. The [test override](tooling/compose.smoke.yaml) starts a separate PostgreSQL database without a host data mount or published database port. The app binds to a random loopback port. The script removes its Compose project and temporary volumes on exit.
+
 ### Image scanning
 
 Run `pnpm build && pnpm scan:image` to scan a fresh build. The [scanner](tooling/scan-image.mjs) exports a temporary image archive and mounts it read-only in a pinned [Trivy](https://trivy.dev/latest/docs/target/container_image/) container. Trivy downloads its vulnerability database into temporary storage. It receives no Docker socket. Keep the local report private because it can contain secret findings.

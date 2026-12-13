@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ASTRO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  revisions:
+    if: github.event.deleted != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      commits: ${{ steps.select.outputs.commits }}
+    steps:
+      - name: Select every pushed commit or the requested revision
+        id: select
+        run: |
+          commits=$(jq -c '
+            [.commits[]?.id, env.GITHUB_SHA] | unique |
+            if length > 256 then error("Push exceeds the 256-commit matrix limit")
+            else . end
+          ' "$GITHUB_EVENT_PATH")
+          echo "commits=$commits" >> "$GITHUB_OUTPUT"
+
+  quality:
+    needs: revisions
+    strategy: &revisions
+      fail-fast: false
+      matrix:
+        commit: ${{ fromJSON(needs.revisions.outputs.commits) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.commit }}
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - &pnpm
+        name: Install pinned pnpm
+        id: pnpm
+        run: npm install --global --ignore-scripts --no-audit --no-fund "$(node -p 'require("./package.json").packageManager')"
+      - id: install
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm lint
+      - run: pnpm typecheck
+        if: &installed ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - run: pnpm test
+        if: *installed
+      - run: pnpm build:frontend
+        if: *installed
+      - run: pnpm build:backend
+        if: *installed
+      - name: Lint GitHub Actions workflows and the smoke test
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --rm --network=none --cap-drop=ALL --security-opt=no-new-privileges \
+            --mount "type=bind,source=$PWD,target=/repo,readonly" --workdir /repo \
+            --entrypoint sh rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
+            -ec 'actionlint && shellcheck tooling/smoke.sh'
+
+  security:
+    needs: revisions
+    strategy: *revisions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - name: Scan the checkout for secrets
+        shell: bash
+        run: |
+          docker run --rm --read-only --user 65532:65532 --cap-drop=ALL \
+            --security-opt=no-new-privileges --network=none --tmpfs /tmp \
+            --mount "type=bind,source=$PWD,target=/src,readonly" \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            fs --scanners secret --disable-telemetry --cache-dir /tmp/trivy --format json /src |
+            jq -e '[.Results[]? | select(.Secrets) | {Target, rules: [.Secrets[].RuleID]}]
+              | if length == 0 then "No secrets detected" else ., false end'
+      - run: pnpm audit --audit-level high
+        if: ${{ !cancelled() && steps.pnpm.outcome == 'success' }}
+
+  production:
+    needs: revisions
+    strategy: *revisions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - run: pnpm run check:example
+      - run: docker build --check .
+        if: ${{ !cancelled() }}
+      - id: build
+        run: pnpm build
+        if: ${{ !cancelled() && steps.pnpm.outcome == 'success' }}
+      - run: pnpm scan:image
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      - name: Test the deployment with PostgreSQL
+        run: bash tooling/smoke.sh

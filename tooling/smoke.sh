@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export ENTRYPACT_DEV_PASSWORD
+ENTRYPACT_DEV_PASSWORD=$(openssl rand -hex 24)
+export HTTP_PORT=0
+project="entrypact-smoke-$(openssl rand -hex 6)"
+compose() {
+  docker compose -p "$project" -f example/docker-compose.yml -f tooling/compose.smoke.yaml "$@"
+}
+trap 'compose down --volumes' EXIT
+compose up --detach --wait --wait-timeout 90
+
+url="http://$(compose port entrypact 3000)"
+status=$(curl --silent --show-error --fail --retry 10 --retry-connrefused --retry-delay 1 \
+  --max-time 5 --output /dev/null --write-out '%{http_code}' "$url/api/ready")
+echo "GET /api/ready returned $status"
+test "$status" = 204
+curl -fsS "$url/" | grep -i '<!doctype html>' > /dev/null
+curl -fsS "$url/api" | jq -e '.service == "EntryPact"'
+for path in /backend/server.mjs /settings.json /api/missing; do
+  status=$(curl -sS -o /dev/null -w '%{http_code}' "$url$path")
+  echo "GET $path returned $status"
+  test "$status" = 404
+done
+
+docker inspect "$(compose ps -q entrypact)" | jq -e '.[0] |
+  .Config.User == "65532:65532" and .HostConfig.ReadonlyRootfs and
+  (.HostConfig.CapDrop | index("ALL") != null) and
+  (.HostConfig.SecurityOpt | any(. == "no-new-privileges" or . == "no-new-privileges:true")) and
+  (.Mounts | any(.Destination == "/etc/entrypact" and .RW == false))'

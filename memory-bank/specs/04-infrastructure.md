@@ -22,6 +22,14 @@ The API uses [Drizzle with Postgres.js](https://orm.drizzle.team/docs/get-starte
 - Enforce a [read-only root filesystem](https://docs.docker.com/reference/cli/docker/container/run/#read-only) at deployment, mount configuration read-only, drop all capabilities and enable `no-new-privileges`. Follow [OWASP container guidance](https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html). Database credentials are runtime inputs.
 - Digest pins require deliberate updates. Before release, review the base images, scan the final image and locked application dependencies, and repeat the integration checks. A small bundle alone cannot establish that dependencies are free of known vulnerabilities.
 
+## Continuous integration
+
+**Owner requirement, 2026-12-13.** Run lint, tests, security checks and other relevant validation in GitHub Actions for every pushed commit.
+
+**Implementation choices.** The [CI workflow](../../.github/workflows/ci.yml) expands the push payload into a matrix of distinct commit SHAs, including the tip. Skip ref deletions. Check pull request merge revisions and allow manual runs. Keep other revisions running after a failure. Reject pushes beyond the GitHub matrix limit explicitly. Use read-only repository access, pinned actions and the repository's Node.js and pnpm versions. Keep CI independent of deployment secrets.
+
+The [three jobs](../../README.md#continuous-integration) cover code quality and builds, dependency and source security, and the production image. Apply the image severity threshold to locked dependencies, including development packages. Fail on any secret finding or scanner error. Keep raw scan reports private. Exercise the deployment example against a disposable database without using local development data.
+
 ## Acceptance checks
 
 1. Start `pnpm dev`, wait for `/api/ready` through Astro, change a watched file on each side and verify that the services recover. Stop with Ctrl+C and confirm ports 4321, 4322 and 54329 are free and the Compose project is gone.
@@ -30,3 +38,5 @@ The API uses [Drizzle with Postgres.js](https://orm.drizzle.team/docs/get-starte
 4. Inspect the running container for UID/GID 65532, a read-only root and configuration mount, all capabilities dropped and privilege escalation disabled. Confirm writes to `/tmp` fail.
 5. On the same port, verify that `/` matches the static build, `/api` returns JSON and `/api/ready` returns 204 with PostgreSQL available. Unknown API paths must return JSON 404 even when a matching static file exists. Neither the backend bundle nor configuration may be served.
 6. Run [`pnpm scan:image`](../../README.md#image-scanning) after building. Verify that Trivy inspected OS packages and review `dist/trivy.json`. A scan failure, High or Critical vulnerability or secret finding must produce a nonzero exit status. Check JavaScript dependencies separately because bundling removes package manifests.
+7. Push two commits together. Confirm that each SHA has its own quality, security and production jobs. A failure on one SHA must not cancel the other. Check the proposed merge on a pull request and the selected ref on a manual run.
+8. Run the [smoke test](../../tooling/smoke.sh) with the built image. Verify the HTTP responses and container restrictions, then confirm that the test containers, network and temporary volumes are gone. Leave the development cluster untouched.

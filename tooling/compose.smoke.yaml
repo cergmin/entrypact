@@ -1,0 +1,14 @@
+services:
+  db:
+    extends:
+      file: ../compose.dev.yaml
+      service: db
+    container_name: !reset null
+    ports: !reset []
+    volumes: !reset []
+  entrypact:
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://entrypact:${ENTRYPACT_DEV_PASSWORD}@db:5432/entrypact

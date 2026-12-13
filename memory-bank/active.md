@@ -4,6 +4,8 @@
 
 **Workspace.** [Frontend](../packages/frontend/), [backend](../packages/backend/) and [common](../packages/common/) live in `packages/` and share [import aliases](../README.md#import-aliases). After the move, both watchers reloaded successfully and the proxied readiness check returned 204. ESLint owns formatting and requires semicolons. Use `pnpm format` for layout fixes.
 
+**Continuous integration.** [GitHub Actions](../.github/workflows/ci.yml) checks pushed commits individually, pull request merges and manual runs. The initial CI commit covers only the workflow, [PostgreSQL smoke test](../tooling/smoke.sh) and related documentation. Local checks passed for revision selection with sample events, actionlint, ShellCheck, a clean Linux install, seven tests, builds, Compose and the smoke test. The checkout scan rejected a temporary test key without printing its value. `pnpm audit` reported four Moderate advisories (one for esbuild and three for css-what). Multi-commit pushes and pull requests still need hosted verification.
+
 **Development.** [The foreground supervisor](../tooling/dev.mjs) manages Astro, Node.js watch mode and PostgreSQL 19.0 via Compose. Drizzle and Postgres.js power `GET /api/ready`. The development cluster and its generated password persist under ignored `storage/`. The previous empty PostgreSQL 18 cluster was preserved in `storage/postgres-18-backup/`. The schema is intentionally empty.
 
 **Dependency review.** Checked direct dependencies against published releases. The fresh `tsx@4.23.16` release required a version-specific pnpm age exception. Remove it on the next update. TypeScript 6 remains isolated for [tool compatibility](decisions.md).
