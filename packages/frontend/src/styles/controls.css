@@ -1,0 +1,134 @@
+.field__box, .action { display: flex; align-items: center; }
+.form, .field { display: grid; grid-template-columns: minmax(0, 1fr); }
+.form { --form-gap: 21px; gap: var(--form-gap); }
+.form__step {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  transition: grid-template-rows var(--motion-disclosure);
+}
+.form__step[aria-hidden] {
+  pointer-events: none;
+}
+.form__step[aria-hidden]:has(input:placeholder-shown:not(:autofill)) {
+  grid-template-rows: 0fr;
+  transition-delay: 60ms;
+}
+.form__fields {
+  min-height: 0;
+  overflow: visible;
+}
+.form__fields .field {
+  margin-top: var(--form-gap);
+  transition: opacity 140ms ease-out 80ms, scale 260ms cubic-bezier(.2, 1.65, .4, 1) 80ms;
+}
+.form__step[aria-hidden] .field {
+  opacity: 0;
+  scale: .94;
+  transition: opacity 90ms ease-in, scale 120ms ease-in;
+}
+/* The manager's second fill must find an already visible, stationary control. */
+.form__step[data-autofill], .form__step[data-autofill] .field { transition: none; }
+.field > label, .choice > label { justify-self: start; font-size: 1rem; font-weight: 560; }
+.field { align-content: start; font-size: var(--font-small); font-weight: 560; gap: var(--space-2); }
+.field__box {
+  min-height: var(--control-height);
+  background: var(--surface);
+  padding: 0 15px;
+  border-radius: var(--control-radius);
+  border: var(--control-border);
+  box-shadow: var(--elevation-control);
+  gap: 11px;
+  color: var(--muted);
+}
+.action:not(.action_plain):focus-visible { outline-offset: 3px; }
+.field__box:has(input:focus), .action_plain:focus-visible, .choice__trigger:focus-visible, .choice__search:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.field input { min-width: 0; width: 100%; color: var(--text); font-size: 1rem; font-weight: 400; }
+.field__box input { outline: none; border: 0; padding: 0; height: 100%; background: transparent; }
+.field input::placeholder { color: var(--muted); opacity: 1; }
+.field__toggle { display: grid; place-items: center; padding: 10px; margin-inline-end: -10px; position: relative; }
+.field__toggle[aria-pressed=true] svg:first-child,
+.field__toggle[aria-pressed=false] svg:last-child { display: none; }
+.action {
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-3) 18px;
+  border-radius: var(--control-radius);
+  background: var(--accent);
+  color: var(--onAccent);
+  font-size: var(--font-label);
+  font-weight: 600;
+  box-shadow: var(--elevation-action);
+  transition: transform var(--motion-fast), var(--theme-transition);
+}
+.action, .app, .nav a { text-decoration: none; }
+.form .action { margin-top: 5px; }
+.action:hover { background: var(--hover); color: var(--onAccent); }
+.action:active { transform: scale(.99); }
+.action_plain { background: var(--surface); color: var(--text); border: var(--control-border); box-shadow: var(--elevation-control); }
+.action_plain:hover { color: var(--accent); background: var(--soft); }
+.notice { padding: 14px; font-size: var(--font-small); margin-bottom: var(--space-5); border-radius: 10px; background: var(--danger-surface); color: var(--danger-text); }
+.notice[id]:not(:target):not(.notice_visible) { display: none; }
+.notice_success { color: var(--success-text); background: var(--success-surface); }
+
+@media (prefers-contrast: more) {
+  .notice { color: var(--text); background: var(--surface); border: 2px solid; }
+}
+@media (forced-colors: active) {
+  .action, .action:hover { background: ButtonFace; color: ButtonText; border: 2px solid ButtonText; }
+  .notice { border: 2px solid CanvasText; }
+}
+
+.field__error:empty { display: none; }
+.field__error { color: var(--error); font-weight: 500; }
+.field__error, .notice[role=alert] { display: flex; align-items: flex-start; gap: .375rem; }
+.field__error::before, .notice[role=alert]::before {
+  content: '';
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: calc((1lh - 1.25rem) / 2);
+  background: currentColor;
+  mask: url('../icons/error.svg?no-inline') center / contain no-repeat;
+}
+@media (forced-colors: active) {
+  .field__error::before, .notice[role=alert]::before { forced-color-adjust: none; background: CanvasText; }
+}
+.field__box:has([aria-invalid=true]) { border-color: var(--error); outline-color: var(--error); }
+.requirements {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-1) 0 0;
+  display: grid;
+  gap: var(--space-1);
+  font-weight: 450;
+}
+.requirements__item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+.requirements__mark {
+  display: grid;
+  align-self: flex-start;
+  place-items: center;
+  flex: 0 0 1.875rem;
+  height: 1.5em;
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.requirements__item:not([data-met]) svg,
+.requirements__item[data-met] .requirements__mark span { display: none; }
+.requirements__item[data-met] { color: var(--muted); }
+.requirements__item[data-met] .requirements__mark { color: var(--positive); }
+.field:has([aria-invalid=true]) .requirements__item:not([data-met]),
+.field:has([aria-invalid=true]) .requirements__item:not([data-met]) .requirements__mark { color: var(--error); }

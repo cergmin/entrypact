@@ -28,6 +28,9 @@ status=$(curl --silent --show-error --fail --retry 10 --retry-all-errors --retry
 echo "GET /api/ready returned $status"
 test "$status" = 204
 curl -fsS "$url/" | grep -i '<!doctype html>' > /dev/null
+for sky in summer summer-west moonrise moonrise-moon moonrise-east; do
+  test "$(curl -fsS -o /dev/null -w '%{content_type}' "$url/sky/$sky.webp")" = image/webp
+done
 curl -fsS "$url/api" | jq -e '.service == "EntryPact"'
 for path in /backend/server.mjs /settings.json /api/missing; do
   status=$(curl -sS -o /dev/null -w '%{http_code}' "$url$path")

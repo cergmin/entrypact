@@ -1,0 +1,17 @@
+---
+import { translation } from '../i18n';
+import Icon from './Icon.astro';
+
+interface Props { target: string; title?: string; parent?: string | undefined }
+const { target, title, parent } = Astro.props;
+const { t } = translation(Astro.params.route);
+---
+<div class="drawer__header">
+  <button type="button" class="drawer__handle" popovertarget={parent ?? target} popovertargetaction="hide" aria-label={t.close}></button>
+  {title && <div class="drawer__bar">
+    {parent && <button class="drawer__back" type="button" popovertarget={target} popovertargetaction="hide" aria-label={t.goBack}>
+      <Icon name="arrow" size={24} />
+    </button>}
+    <span>{title}</span>
+  </div>}
+</div>

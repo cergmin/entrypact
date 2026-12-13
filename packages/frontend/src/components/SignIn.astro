@@ -1,0 +1,32 @@
+---
+import { translation } from '../i18n';
+import Notice from './Notice.astro';
+import Button from './Button.astro';
+import Layout from './Layout.astro';
+import Field from './Field.astro';
+interface Props { open?: boolean }
+const { t } = translation(Astro.params.route);
+---
+<Layout compact title={t.signinTitle}>
+  <Notice id="invalid">{t.badLogin}</Notice>
+  <Notice id="unknown">{t.unknown}</Notice>
+  <Notice id="expired">{t.expired}</Notice>
+  <Notice id="invitation">{t.badInvite}</Notice>
+  <Notice id="disabled">{t.registrationDisabled}</Notice>
+  <form method="post" action="/api/login" class="form" data-sign-in>
+    <div>
+      <Field name="email" label={t.email} type="email" placeholder="you@example.com" autocomplete="username webauthn" />
+      <fieldset class="form__step" aria-hidden="true">
+        <div class="form__fields">
+          <Field collapsed name="password" label={t.password} type="password" placeholder={t.enterPassword} autocomplete="current-password" />
+        </div>
+      </fieldset>
+    </div>
+    <Button><span data-submit-label>{t.next}</span></Button>
+  </form>
+  <div data-webauthn>
+    <div class="divider">{t.or}</div>
+    <Button variant="plain" passkey="login" icon="finger">{t.passkeyLogin}</Button>
+  </div>
+  {Astro.props.open && <p class="alternate">{t.newHere} <a href="/register/">{t.signup}</a></p>}
+</Layout>

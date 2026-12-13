@@ -1,0 +1,15 @@
+---
+import type { ComponentProps } from 'astro/types';
+import Icon from './Icon.astro';
+
+interface Props {
+  variant?: 'primary' | 'plain';
+  passkey?: 'login' | 'register' | 'verify';
+  icon?: ComponentProps<typeof Icon>['name'];
+}
+const { variant = 'primary', passkey, icon } = Astro.props;
+---
+<button class:list={['action', { action_plain: variant === 'plain' }]} type={passkey ? 'button' : 'submit'} data-passkey={passkey}>
+  {icon && <Icon name={icon} />}
+  <slot />
+</button>

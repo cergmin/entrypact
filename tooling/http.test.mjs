@@ -15,14 +15,20 @@ async function listen(server) {
 
 test('one listener serves static files and reserves the API namespace for the backend', async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), 'entrypact-http-'));
-  writeFileSync(join(dir.path, 'index.html'), '<h1>EntryPact</h1>');
+  const english = join(dir.path, 'translations', 'en-US');
+  mkdirSync(english, { recursive: true });
+  writeFileSync(join(english, 'index.html'), '<h1>EntryPact</h1>');
   writeFileSync(join(dir.path, 'apiary.css'), 'body {}');
+  mkdirSync(join(dir.path, 'sky'));
+  writeFileSync(join(dir.path, 'sky', 'summer.webp'), 'fixture');
   mkdirSync(join(dir.path, 'api'));
   writeFileSync(join(dir.path, 'api', 'missing.html'), 'unreachable');
 
   await using server = createServer(createHandler(async () => {}, dir.path));
   const request = await listen(server);
   assert.equal(await (await request('/')).text(), '<h1>EntryPact</h1>');
+  assert.equal((await request('/')).headers.get('cache-control'), 'private, no-store');
+  assert.equal((await request('/sky/summer.webp')).headers.get('cache-control'), 'public, max-age=86400');
   const asset = await request('/apiary.css?v=1', { method: 'HEAD' });
   assert.equal(asset.status, 200);
   assert.match(asset.headers.get('content-type'), /text\/css/);

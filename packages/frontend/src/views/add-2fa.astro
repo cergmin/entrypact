@@ -1,0 +1,21 @@
+---
+import { translation } from '../i18n';
+import Layout from '../components/Layout.astro';
+import Notice from '../components/Notice.astro';
+import EnrollmentData from '../components/EnrollmentData.astro';
+import Button from '../components/Button.astro';
+import Field from '../components/Field.astro';
+const { t } = translation(Astro.params.route);
+---
+<Layout title={t.factor}>
+  <Notice id="invalid">{t.invalidCode}</Notice>
+  <p class="intro">{t.instructions}</p>
+  <EnrollmentData />
+  <form class="form" method="post" action="/api/confirm">
+    <Field name="code" label={t.code} placeholder={t.six} autocomplete="one-time-code" />
+    <Button>{t.enable}</Button>
+  </form>
+  <form class="enrollment__skip" method="post" action="/api/finish">
+    <Button variant="plain">{t.skipStep}</Button>
+  </form>
+</Layout>

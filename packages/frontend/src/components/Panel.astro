@@ -1,0 +1,8 @@
+---
+interface Props { 'title': string; 'data-webauthn'?: boolean; 'data-invite'?: boolean }
+const { title, ...attributes } = Astro.props;
+---
+<section class="panel" {...attributes}>
+  <h2>{title}</h2>
+  <slot />
+</section>

@@ -1,0 +1,80 @@
+:root {
+  --white: #fff;
+  --ink: #141d35;
+  --night: #101521;
+  --sky: #eff4ff;
+  --blue-200: #a5baff;
+  --blue-700: #2448df;
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius-sm: .625rem;
+  --radius-md: .75rem;
+  --radius-lg: 1.125rem;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-small: .875rem;
+  --font-label: .9375rem;
+  --font-heading: clamp(2rem, 3vw, 2.625rem);
+  --control-height: 3.125rem;
+  --target-size: 2.75rem;
+  --motion-fast: 160ms;
+  --motion-feedback: 140ms ease-out;
+  --motion-enter: 180ms cubic-bezier(.2, .8, .25, 1);
+  --motion-exit: 120ms ease-in;
+  --control-transition: color var(--motion-feedback), background-color var(--motion-feedback), border-color var(--motion-feedback), box-shadow var(--motion-feedback);
+  --motion-disclosure: 240ms cubic-bezier(.25, .8, .25, 1);
+  --motion-theme: 240ms;
+  --theme-transition: color var(--motion-theme), background-color var(--motion-theme), border-color var(--motion-theme), box-shadow var(--motion-theme);
+
+  /* Semantic roles follow the active color scheme. */
+  --surface: light-dark(var(--white), var(--night));
+  --auth-card: light-dark(var(--white), #1b1e26);
+  --text: light-dark(var(--ink), var(--sky));
+  --accent: light-dark(var(--blue-700), var(--blue-200));
+  --hover: light-dark(#1530ac, #d1dcff);
+  --onAccent: light-dark(var(--white), #101736);
+  --muted: light-dark(#53617a, #b1bed5);
+  --edge: light-dark(#c5cede, #46526a);
+  --line: light-dark(#dce2ed, #343f55);
+  --soft: light-dark(#f0f3f9, #202a3c);
+  --radius-dialog: 2rem;
+  --elevation-dialog: 0 32px 88px #09154133, 0 4px 14px #0915410f;
+  --error: light-dark(#b32927, #ffaaa4);
+  --positive: light-dark(#11704a, #76d9b0);
+  --danger-surface: light-dark(#fff1ed, #451d22);
+  --danger-text: light-dark(#952b19, #ffd7cc);
+  --success-surface: light-dark(#e7f8ef, #103d32);
+  --success-text: light-dark(#105941, #c0ffdf);
+  --elevation-control: 0 2px 3px #16254a05;
+  --elevation-action: 0 2px 4px #1536bb24;
+  --elevation-panel: 0 4px 16px #27458008;
+  --elevation-popup: 0 8px 32px #0716381a, 0 2px 6px #0716380a;
+  --focus-ring: 3px solid var(--accent);
+  --control-radius: var(--radius-md);
+  --control-border: 1px solid var(--edge);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --surface: light-dark(white, black);
+    --auth-card: var(--surface);
+    --text: light-dark(black, white);
+    --muted: var(--text);
+    --error: var(--text);
+    --positive: var(--text);
+    --line: var(--text);
+    --edge: var(--text);
+    --accent: light-dark(#001988, #cfe0ff);
+    --control-border: 2px solid var(--edge);
+  }
+}
+@media (forced-colors: active) {
+  :root { --surface: Canvas; --auth-card: Canvas; --text: CanvasText; --muted: CanvasText; --accent: LinkText; --edge: ButtonText; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root { --elevation-action: none; --elevation-control: none; --elevation-panel: none; --elevation-popup: none; --elevation-dialog: none; }
+}

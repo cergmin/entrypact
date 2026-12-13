@@ -1,0 +1,23 @@
+---
+import system from '../icons/contrast.svg';
+import light from '../icons/light_mode.svg';
+import dark from '../icons/dark_mode.svg';
+import copy from '../icons/content_copy.svg';
+import check from '../icons/check.svg';
+import arrow from '../icons/arrow_forward.svg';
+import eye from '../icons/visibility.svg';
+import eyeOff from '../icons/visibility_off.svg';
+import user from '../icons/person.svg';
+import finger from '../icons/fingerprint.svg';
+import grid from '../icons/grid_view.svg';
+import external from '../icons/open_in_new.svg';
+import shield from '../icons/shield.svg';
+import language from '../icons/language.svg';
+import expand from '../icons/keyboard_arrow_down.svg';
+
+const symbols = { copy, expand, language, system, light, dark, check, arrow, eye, eyeOff, user, finger, grid, external, shield };
+interface Props { name: keyof typeof symbols; size?: number }
+const { name, size = name === 'finger' ? 24 : 20 } = Astro.props;
+const SymbolIcon = symbols[name];
+---
+<SymbolIcon aria-hidden="true" focusable="false" fill="currentColor" width={size} height={size} />

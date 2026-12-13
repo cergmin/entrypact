@@ -1,0 +1,23 @@
+---
+import { translation } from '../i18n';
+import Notice from '../components/Notice.astro';
+import Button from '../components/Button.astro';
+import Layout from '../components/Layout.astro';
+import Field from '../components/Field.astro';
+const { t } = translation(Astro.params.route);
+---
+<Layout title={t.verifyTitle}>
+  <Notice id="invalid">{t.invalidCode}</Notice>
+  <p class="intro">{t.verifyIntro}</p>
+  <form class="form" method="post" action="/api/verify">
+    <Field name="code" label={t.code} placeholder={t.six} autocomplete="one-time-code" />
+    <Button>{t.verify}</Button>
+  </form>
+  <div class="verifyActions">
+    <div data-webauthn data-verify-passkey hidden>
+      <Button variant="plain" passkey="verify" icon="finger">{t.passkeyLogin}</Button>
+    </div>
+    <a class="action action_plain" href="/verify-recovery/">{t.recovery}</a>
+    <a class="action action_plain" href="/">{t.back}</a>
+  </div>
+</Layout>

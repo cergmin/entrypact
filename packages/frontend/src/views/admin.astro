@@ -1,0 +1,33 @@
+---
+import { translation } from '../i18n';
+import Panel from '../components/Panel.astro';
+import Notice from '../components/Notice.astro';
+import Button from '../components/Button.astro';
+import Layout from '../components/Layout.astro';
+import Field from '../components/Field.astro';
+import Select from '../components/Select.astro';
+const { t } = translation(Astro.params.route);
+---
+<Layout title={t.members} member>
+  <Notice id="saved" success>{t.roleSaved}</Notice>
+  <Notice id="invalid">{t.badRole}</Notice>
+  <p class="intro">{t.manage}</p>
+  <Panel title={t.invite} data-invite>
+    <p>{t.inviteIntro}</p>
+    <form method="post" action="/api/invite" class="form" target="invite">
+      <Field name="email" label={t.email} type="email" placeholder="you@example.com" />
+      <Button>{t.createLink}</Button>
+    </form>
+    <iframe name="invite" title={t.link}></iframe>
+    <pre role="region" aria-label={t.link} tabindex="-1" data-output="invite" hidden></pre>
+  </Panel>
+  <Panel title={t.roles}>
+    <div data-members></div>
+    <noscript><iframe src="/api/members" title={t.currentMembers}></iframe></noscript>
+    <form class="form" method="post" action="/api/role">
+      <Field id="memberEmail" name="email" label={t.memberEmail} type="email" />
+      <Select name="role" label={t.role} placeholder={t.chooseRole} required />
+      <Button>{t.update}</Button>
+    </form>
+  </Panel>
+</Layout>

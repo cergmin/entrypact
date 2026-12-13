@@ -1,0 +1,50 @@
+---
+import { translation } from '../i18n';
+import { minPasswordLength, maxPasswordLength, passwordRules } from '@common/registration-password';
+import Icon from './Icon.astro';
+interface Props {
+  id?: string;
+  collapsed?: boolean;
+  name: string;
+  label: string;
+  type?: 'password' | 'email' | 'text';
+  placeholder?: string;
+  autocomplete?: string;
+}
+const { name, label, type = 'text', placeholder, autocomplete } = Astro.props;
+const id = Astro.props.id ?? name;
+const registration = autocomplete === 'new-password';
+const otp = autocomplete === 'one-time-code';
+const pattern = registration
+  ? passwordRules.flatMap(rule => rule.patterns).map(regex => `(?=.*${regex.source})`).join('') + '.*'
+  : otp ? '[0-9]{6}' : undefined;
+const { t, catalog } = translation(Astro.params.route);
+---
+<div class="field">
+  <label for={id}>{label}</label>
+  <span class="field__box">
+    <input
+      id={id} name={name} dir={type === 'email' || otp ? 'ltr' : 'auto'} type={type} required={!Astro.props.collapsed} tabindex={Astro.props.collapsed ? -1 : undefined}
+      autocomplete={autocomplete} placeholder={placeholder}
+      inputmode={otp ? 'numeric' : undefined} pattern={pattern}
+      minlength={registration ? minPasswordLength : undefined}
+      maxlength={type === 'password' ? maxPasswordLength : name === 'name' ? 100 : 254}
+      aria-describedby={registration ? 'passwordRules' : undefined}
+    />
+    {type === 'password' && <button type="button" class="field__toggle" data-eye aria-label={t.showPassword} aria-pressed="false" hidden><Icon name="eye" /><Icon name="eyeOff" /></button>}
+  </span>
+  {registration && (
+    <ul class="requirements" id="passwordRules" role="list" aria-live="polite">
+      {passwordRules.map(rule => (
+        <li class="requirements__item" data-rule={rule.id} aria-atomic="true">
+          <span class="requirements__mark" aria-hidden="true">
+            <span>{rule.mark}</span>
+            <Icon name="check" size={18} />
+          </span>
+          <span>{rule.id === 'length' ? t.length.replace('{min}', new Intl.NumberFormat(catalog).format(minPasswordLength)) : t[rule.id === 'case' ? 'mixed' : rule.id]}<span class="hiddenText" data-status></span></span>
+        </li>
+      ))}
+    </ul>
+  )}
+  <span class="field__error" id={`${id}-error`} aria-live="polite"></span>
+</div>

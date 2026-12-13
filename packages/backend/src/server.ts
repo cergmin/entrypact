@@ -40,7 +40,7 @@ const server = createServer(createHandler(async () => {
 }, STATIC_DIR, async (request, path, browserId) => {
   await ready();
   return api(request, path, browserId);
-}, protection));
+}, config.registrationMode === 'open', protection));
 
 server.listen(Number(PORT), HOST, () => {
   process.stdout.write(`EntryPact listening on http://${HOST}:${PORT}\n`);

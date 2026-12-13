@@ -1,0 +1,23 @@
+---
+import Icon from './Icon.astro';
+import { translation } from '../i18n';
+interface Props { recovery?: boolean }
+const { t } = translation(Astro.params.route);
+const { recovery } = Astro.props;
+const path = recovery ? '/api/recovery-codes' : '/api/setup-key';
+const label = recovery ? t.recoveryCodes : t.setupKey;
+---
+<div class:list={['enrollment', { enrollment_recovery: recovery }]}>
+  {!recovery && <img class="enrollment__qr" width="196" height="196" src="/api/setup-qr" alt="QR" />}
+  <noscript><iframe class="enrollment__frame" src={path} title={label}></iframe></noscript>
+  <div class="enrollment__output">
+    <pre class="enrollment__data" dir="ltr" data-enrollment={path} role="region" aria-label={label} tabindex="0"></pre>
+    {!recovery
+      && <button class="enrollment__copy" type="button" disabled aria-label={t.copyKey} title={t.copyKey} data-copy-key data-copied={t.copied} data-manual={t.copyManually}>
+        <Icon name="copy" /><Icon name="check" />
+      </button>
+    }
+  </div>
+  {!recovery && <span class="hiddenText" role="status"></span>}
+  {recovery && <a class="action action_plain" download="recovery-codes.txt" href={path}>{t.downloadCodes}</a>}
+</div>

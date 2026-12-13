@@ -1,0 +1,16 @@
+---
+import { translation } from '../i18n';
+import illustration from '../assets/passkey.webp';
+import Layout from '../components/Layout.astro';
+import Button from '../components/Button.astro';
+const { t } = translation(Astro.params.route);
+---
+<Layout title={t.addKey}>
+  <img slot="illustration" class="passkeyArt" src={illustration.src} width={illustration.width} height={illustration.height} alt="" />
+  <p class="intro">{t.biometric}</p>
+  <p class="intro" data-no-passkeys>{t.noPasskeys}</p>
+  <div data-webauthn>
+    <Button passkey="register">{t.addKey}</Button>
+  </div>
+  <a class="action action_plain enrollment__skip" href="/add-2fa/">{t.skipStep}</a>
+</Layout>

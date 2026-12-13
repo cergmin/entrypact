@@ -1,0 +1,46 @@
+---
+import { translation } from '../i18n';
+import Panel from '../components/Panel.astro';
+import Notice from '../components/Notice.astro';
+import Button from '../components/Button.astro';
+import Layout from '../components/Layout.astro';
+import Field from '../components/Field.astro';
+const { t } = translation(Astro.params.route);
+---
+<Layout title={t.security} member>
+  <Notice id="saved" success>{t.saved}</Notice>
+  <Notice id="removed" success>{t.removed}</Notice>
+  <Notice id="added" success>{t.added}</Notice>
+  <Notice id="bad-setup">{t.badSetup}</Notice>
+  <Notice id="invalid">{t.checkCode}</Notice>
+  <p class="intro" data-identity></p>
+  <Panel title={t.keys} data-webauthn>
+    <p>{t.biometric}</p>
+    <div data-keys></div>
+    <template id="key">
+      <form class="member" action="/api/remove-key" data-remove method="post">
+        <span></span>
+        <input type="hidden" name="id" />
+        <button class="link">{t.remove}</button>
+      </form>
+    </template>
+    <Button variant="plain" passkey="register" icon="finger">{t.addKey}</Button>
+  </Panel>
+  <Panel title={t.factor}>
+    <p data-factor>{t.factorIntro}</p>
+    <details data-setup>
+      <summary>{t.setup}</summary>
+      <form class="form" method="post" action="/api/setup">
+        <Field id="setupPassword" name="password" label={t.current} type="password" autocomplete="current-password" />
+        <Button>{t.generate}</Button>
+      </form>
+    </details>
+    <details data-disable>
+      <summary>{t.disable}</summary>
+      <form class="form" method="post" action="/api/disable">
+        <Field name="password" label={t.current} type="password" autocomplete="current-password" />
+        <Button>{t.disable}</Button>
+      </form>
+    </details>
+  </Panel>
+</Layout>

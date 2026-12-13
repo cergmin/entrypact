@@ -1,0 +1,41 @@
+---
+import { catalogs } from '@common/locale';
+import { pages, staticPath } from '@common/entry-page';
+import Login from '../views/index.astro';
+import Open from '../views/open.astro';
+import Register from '../views/register.astro';
+import AddPasskey from '../views/add-passkey.astro';
+import AddFactor from '../views/add-2fa.astro';
+import Recovery from '../views/recovery.astro';
+import Account from '../views/account.astro';
+import Password from '../views/password.astro';
+import Security from '../views/security.astro';
+import Admin from '../views/admin.astro';
+import Denied from '../views/denied.astro';
+import VerifyRecovery from '../views/verify-recovery.astro';
+import Verify from '../views/verify.astro';
+
+export function getStaticPaths() {
+  return catalogs.flatMap(catalog => pages.map(page => ({
+    params: { route: staticPath(page, catalog).slice(1, -1) || undefined },
+    props: { page },
+  })));
+}
+const views = {
+  'login': Login,
+  'open': Open,
+  'register': Register,
+  'add-passkey': AddPasskey,
+  'add-2fa': AddFactor,
+  'recovery': Recovery,
+  'account': Account,
+  'password': Password,
+  'security': Security,
+  'admin': Admin,
+  'denied': Denied,
+  'verify': Verify,
+  'verify-recovery': VerifyRecovery,
+};
+const View = views[Astro.props.page];
+---
+<View />

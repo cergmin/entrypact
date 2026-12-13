@@ -1,0 +1,10 @@
+---
+import { translation } from '../i18n';
+import Layout from '../components/Layout.astro';
+const { t } = translation(Astro.params.route);
+---
+<Layout title={t.denied}>
+  <p class="intro">{t.deniedIntro}</p>
+  <a class="action" href="/account/">{t.myApps}</a>
+  <p class="alternate"><a href="/">{t.back}</a></p>
+</Layout>

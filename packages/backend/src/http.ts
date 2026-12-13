@@ -1,6 +1,8 @@
 import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http';
 import sirv from 'sirv';
 import type { browserSecurity } from '@backend/browser-security';
+import { entryPage, staticPath } from '@common/entry-page';
+import { resolveLocale } from '@common/locale';
 
 type CheckDatabase = () => Promise<unknown>;
 type Protection = ReturnType<typeof browserSecurity>;
@@ -51,7 +53,7 @@ async function handleApi(request: IncomingMessage, response: ServerResponse, pat
   response.end(JSON.stringify({ error: 'Not found' }));
 }
 
-export function createHandler(checkDatabase: CheckDatabase, staticDir?: string, api?: Api, protection?: Protection): RequestListener {
+export function createHandler(checkDatabase: CheckDatabase, staticDir?: string, api?: Api, openRegistration = false, protection?: Protection): RequestListener {
   const serve = staticDir && sirv(staticDir, {
     etag: true,
     maxAge: 0,
@@ -84,6 +86,28 @@ export function createHandler(checkDatabase: CheckDatabase, staticDir?: string, 
 
     // Serve complete static assets. Leave API request headers untouched.
     delete request.headers.range;
+    const page = entryPage(path);
+    if (page === 'open' || page === 'internal') {
+      response.writeHead(303, { Location: '/' }).end();
+      return;
+    }
+    if (page) {
+      if (protection && request.method === 'GET' && !protection.read(request.headers.cookie)) {
+        response.setHeader('Set-Cookie', protection.issue());
+      }
+      const { tag, catalog } = resolveLocale(request.headers);
+      response.setHeader('Vary', 'Accept-Language, Cookie');
+      response.setHeader('Content-Language', tag);
+      response.setHeader('Cache-Control', 'private, no-store');
+      request.url = staticPath(page === 'login' && openRegistration ? 'open' : page, catalog);
+    }
+    if (page === 'register') {
+      if (!api) return response.writeHead(303, { Location: '/' }).end();
+      return api(request, '/api/registration').then((permission) => {
+        if (permission?.status === 204) serve(request, response);
+        else response.writeHead(303, { Location: '/' }).end();
+      }).catch(() => response.writeHead(503).end());
+    }
     serve(request, response);
   };
 }

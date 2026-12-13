@@ -1,0 +1,61 @@
+---
+import '../style.css';
+import cyrillic from '@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2?url';
+import latin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import LanguagePicker from './LanguagePicker.astro';
+import { translation, clientMessages } from '../i18n';
+import ThemePicker from './ThemePicker.astro';
+import Icon from './Icon.astro';
+interface Props { title: string; member?: boolean; compact?: boolean }
+const { title, member } = Astro.props;
+const { t, catalog, dir } = translation(Astro.params.route);
+---
+<!doctype html>
+<html lang={catalog} dir={dir} data-auth={!member || undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title}</title>
+    <style is:inline>
+      html { color-scheme: light dark; background: light-dark(#fff, #101521); }
+      html[data-theme=light] { color-scheme: light; }
+      html[data-theme=dark] { color-scheme: dark; }
+      @media (min-width: 641px) and (min-height: 501px), (min-width: 641px) and (pointer: fine) {
+        html[data-auth] { --scene-sky: light-dark(#2366a2, #102747); background: var(--scene-sky); }
+      }
+      html:not([data-passkeys]) [data-webauthn], html[data-passkeys] [data-no-passkeys] { display: none; }
+    </style>
+    {['ru', 'be', 'uk', 'sr-Cyrl', 'kk'].includes(catalog) && <link rel="preload" href={cyrillic} as="font" type="font/woff2" crossorigin />}
+    {!['ar', 'he', 'zh'].includes(catalog) && <link rel="preload" href={latin} as="font" type="font/woff2" crossorigin />}
+    <script is:inline src="/theme.js?v=2"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">{t.skip}</a>
+    <div class:list={['shell', { shell_member: member, shell_auth: !member }]} data-member={member} data-messages={clientMessages(t)}>
+      <header class="header">
+        <ThemePicker />
+        <LanguagePicker />
+        {member && <form method="post" action="/api/logout"><button class="link">{t.logout}</button></form>}
+      </header>
+      {member && <nav aria-label={t.account} class="nav">
+        <a href="/account/" aria-current={title === t.applications ? 'page' : undefined}><Icon name="grid" />{t.apps}</a>
+        <a href="/security/" aria-current={title === t.security ? 'page' : undefined}><Icon name="shield" />{t.security}</a>
+        <a href="/admin/" data-admin aria-current={title === t.members ? 'page' : undefined}><Icon name="user" />{t.members}</a>
+      </nav>}
+      <main class="content" id="content" tabindex="-1">
+        <slot name="illustration" />
+        <h1 class:list={{ authTitle: Astro.props.compact }}>{title}</h1>
+        <p class="notice" role="alert" data-error tabindex="-1" hidden></p>
+        <slot />
+      </main>
+      {!member && <div aria-hidden="true" class="scene">
+        <div class="scene__sky scene__sky_day"></div>
+        <div class="scene__sky scene__sky_night"></div>
+      </div>}
+    </div>
+    <script>
+      import '../client';
+    </script>
+  </body>
+</html>

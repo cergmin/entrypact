@@ -1,0 +1,111 @@
+.shell_member .locale { margin-inline-start: auto; }
+.locale__popup {
+  position: absolute;
+  inset: auto;
+  inset-block-start: calc(var(--top) + var(--target-size) + var(--space-2));
+  inset-inline-end: var(--gutter);
+  width: min(21rem, 100vw - 2 * var(--gutter));
+  max-height: calc(100dvh - var(--top) - var(--target-size) - var(--space-4));
+  overflow: auto;
+  margin: 0;
+  padding: var(--space-5);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-popup);
+}
+.shell_member .locale__popup { inset-inline-end: calc(var(--gutter) + max(0px, (100vw - 1080px) / 2)); }
+.locale { position: relative; }
+.locale .theme__tooltip {
+  inset-inline: auto calc(100% + var(--space-2));
+  width: max-content;
+  max-width: calc(100vw - 2 * (var(--gutter) + var(--target-size) + var(--space-2)));
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.locale .theme__tooltip::before { inset-inline: 100% auto; }
+.locale__popup form + form { margin-top: var(--space-4); }
+.locale:has(:popover-open) .theme__trigger { background: var(--soft); }
+:lang(ar), :lang(he) { letter-spacing: normal; }
+:lang(ar) :is(h1, h2, .intro), :lang(he) :is(h1, h2, .intro) { letter-spacing: normal; }
+:dir(rtl) .field input[type=email] { text-align: right; }
+.member, .app__name, [data-identity], pre { unicode-bidi: plaintext; }
+.nav { flex-wrap: wrap; }
+@media (max-width: 460px) {
+  .nav { gap: 0 var(--space-3); }
+  .nav a { font-size: .8125rem; }
+}
+
+.choice_badge {
+  --rose: #ffa9b2;
+  --blue: #94b5ff;
+  --white-mist: #fffefd;
+  --mint: #83dcb1;
+  --gold: #ffe083;
+  --apricot: #ffba83;
+  --start-spot: 120% 68% at 28% -4%;
+  --middle-spot: 102% 40% at 52% 50%;
+  --end-spot: 120% 68% at 72% 104%;
+}
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  .choice_badge [data-icon] {
+    /* A fully opaque base keeps the surface from showing through between colors. */
+    --blend: color-mix(in oklab, var(--start), var(--end));
+    background-image:
+      radial-gradient(ellipse var(--middle-spot), var(--middle) 12%, transparent 100%),
+      radial-gradient(ellipse var(--start-spot), var(--start) 24%, transparent 98%),
+      radial-gradient(ellipse var(--end-spot) in oklab, var(--end) 24%, var(--blend) 88%, var(--start) 125%);
+    box-shadow: inset 0 0 0 1px #1820440a;
+  }
+
+  /* Offset pools of color keep the English marks abstract at small sizes. */
+  .choice_badge [data-icon][lang=en] {
+    background-image:
+      radial-gradient(ellipse 66% 56% at 20% 65%, var(--rose) 10%, transparent 92%),
+      radial-gradient(ellipse 57% 70% at 71% 28%, #ffa6b3 6%, transparent 85%),
+      radial-gradient(ellipse 55% 83% at 5% 0%, #88acf9 20%, transparent),
+      radial-gradient(ellipse 72% 65% at 95% 91% in oklab, #84a8f4 18%, #d2e0ff 72%, #ffeff3);
+  }
+  [data-region=US] .choice_badge [data-icon][lang=en] {
+    background-image:
+      radial-gradient(ellipse 70% 76% at 9% 12%, #89aff6 18%, transparent 96%),
+      radial-gradient(ellipse 62% 55% at 94% 19%, var(--rose) 14%, transparent),
+      radial-gradient(ellipse 83% 58% at 41% 102% in oklab, #ff9ea9 15%, #ffeff1 94%, #ffe1e7);
+  }
+}
+.choice_badge [lang=ru] { --start: var(--white-mist); --middle: var(--blue); --end: var(--rose); }
+.choice_badge [lang|=sr] { --start: var(--rose); --middle: var(--blue); --end: var(--white-mist); }
+.choice_badge [lang=be] { --start: var(--rose); --middle: #ffbec6; --end: var(--mint); }
+.choice_badge [lang=uk] { --start: var(--blue); --middle: var(--blend); --end: var(--gold); }
+.choice_badge [lang=kk] {
+  --start: #74dce6;
+  --middle: var(--gold);
+  --end: #88e4ea;
+  --middle-spot: 40% 42% at 51% 47%;
+}
+.choice_badge [lang=es] {
+  --start: var(--rose);
+  --middle: var(--gold);
+  --end: var(--rose);
+  --middle-spot: 110% 46% at 49% 51%;
+}
+.choice_badge [lang=zh] {
+  --start: var(--rose);
+  --middle: var(--gold);
+  --end: #ffb6a4;
+  --middle-spot: 52% 55% at 19% 23%;
+}
+.choice_badge [lang=ar] { --start: var(--mint); --middle: var(--white-mist); --end: #96e5c4; }
+.choice_badge [lang=he] { --start: var(--blue); --middle: var(--white-mist); --end: var(--blue); }
+.choice_badge :is([lang=ga], [lang=fr], [lang=pt], [lang=it]) {
+  --start-spot: 68% 120% at -4% 33%;
+  --middle-spot: 40% 102% at 50% 49%;
+  --end-spot: 68% 120% at 104% 67%;
+  --middle: var(--white-mist);
+  --start: var(--mint);
+  --end: var(--rose);
+}
+.choice_badge [lang=ga] { --end: var(--apricot); }
+.choice_badge [lang=fr] { --start: var(--blue); }
+.choice_badge [lang=pt] { --middle: var(--gold); --middle-spot: 31% 37% at 39% 48%; }

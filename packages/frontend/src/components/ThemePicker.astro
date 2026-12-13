@@ -1,0 +1,32 @@
+---
+import { translation } from '../i18n';
+import DrawerHeader from './DrawerHeader.astro';
+import Icon from './Icon.astro';
+
+const { t } = translation(Astro.params.route);
+const themes = [
+  { value: 'system', label: t.system },
+  { value: 'light', label: t.light },
+  { value: 'dark', label: t.dark },
+] as const;
+---
+<div class="theme">
+  <button class="theme__trigger" type="button" aria-label={t.theme} title={t.changeTheme} aria-describedby="themeHint" popovertarget="themes">
+    {themes.map(({ value }) => (
+      <span class="theme__symbol" data-theme-icon={value}><Icon name={value} size={24} /></span>
+    ))}
+  </button>
+  <span class="theme__tooltip" id="themeHint" role="tooltip" hidden>{t.changeTheme}</span>
+  <div class="theme__popup drawer" id="themes" popover="auto" role="dialog" aria-label={t.theme}>
+    <DrawerHeader target="themes" />
+    <fieldset class="theme__options" aria-label={t.theme}>
+      {themes.map(({ value, label }) => (
+        <label class="theme__option">
+          <input class="hiddenText" type="radio" name="theme" value={value} checked={value === 'system'} />
+          <Icon name={value} />{label}
+          <span class="theme__check"><Icon name="check" /></span>
+        </label>
+      ))}
+    </fieldset>
+  </div>
+</div>

@@ -1,0 +1,22 @@
+---
+import { translation } from '../i18n';
+import Button from '../components/Button.astro';
+import Field from '../components/Field.astro';
+import Layout from '../components/Layout.astro';
+import Icon from '../components/Icon.astro';
+const { t } = translation(Astro.params.route);
+---
+<Layout title={t.applications} member>
+  <p class="intro" data-identity></p>
+  <div class="apps" data-apps></div>
+  <template id="app">
+    <a class="app"><span class="app__symbol" aria-hidden="true"></span><span class="app__name"></span><Icon name="external" /></a>
+  </template>
+  <noscript>
+    <iframe src="/api/directory" title={t.directory}></iframe>
+    <form method="get" action="/api/open" class="form">
+      <Field name="app" label={t.slug} />
+      <Button>{t.openApp}</Button>
+    </form>
+  </noscript>
+</Layout>

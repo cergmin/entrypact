@@ -1,0 +1,5 @@
+---
+interface Props { id: string; success?: boolean }
+const { id, success } = Astro.props;
+---
+<p class:list={['notice', { notice_success: success }]} id={id} role={success ? 'status' : 'alert'} tabindex="-1"><slot /></p>

@@ -1,0 +1,54 @@
+---
+import { languages, languageCodes, type Language } from '@common/locale';
+import { translation, regionOptions } from '../i18n';
+import Select from './Select.astro';
+import DrawerHeader from './DrawerHeader.astro';
+import Icon from './Icon.astro';
+
+const { t, catalog, returnTo } = translation(Astro.params.route);
+const initials: Record<Language, string> = {
+  'en': 'En',
+  'ru': 'Ру',
+  'sr-Latn': 'Sr',
+  'sr-Cyrl': 'Ср',
+  'be': 'Бе',
+  'uk': 'Ук',
+  'kk': 'Қа',
+  'es': 'Es',
+  'zh': '中',
+  'ar': 'ع',
+  'ga': 'Ga',
+  'he': 'ע',
+  'fr': 'Fr',
+  'pt': 'Pt',
+  'it': 'It',
+};
+const flag = (code: string) => code === '419'
+  ? '🌎'
+  : String.fromCodePoint(...Array.from(code, letter => 0x1f1e6 + letter.charCodeAt(0) - 65));
+const locale = new Intl.Locale(catalog);
+const language = locale.region ? locale.language : catalog;
+const languageOptions = languageCodes.map(value => ({ value, label: languages[value], icon: initials[value], lang: value }));
+const regionItems = regionOptions(catalog).map(({ code, label }) => ({ value: code, label, icon: flag(code) }));
+---
+<div class="locale">
+  <button type="button" class="theme__trigger" popovertarget="locales" aria-labelledby="localeHint" title={t.preferences}>
+    <Icon name="language" size={24} />
+  </button>
+  <span class="theme__tooltip" id="localeHint" role="tooltip" hidden>{t.preferences}</span>
+  <div id="locales" data-region={locale.region} class="locale__popup drawer" popover="auto" role="dialog" aria-label={t.preferences}>
+    <DrawerHeader target="locales" />
+    <form method="post" action="/api/locale">
+      <input type="hidden" name="returnTo" value={returnTo} />
+      <input type="hidden" name="region" value="keep" />
+      <Select name="language" label={t.language} value={language} options={languageOptions}
+        search={t.searchLanguage} badge drawerParent="locales" submitOnSelect />
+    </form>
+    <form method="post" action="/api/locale">
+      <input type="hidden" name="returnTo" value={returnTo} />
+      <input type="hidden" name="language" value="keep" />
+      <Select name="region" label={t.region} value={locale.region} options={regionItems}
+        search={t.searchRegion} drawerParent="locales" submitOnSelect />
+    </form>
+  </div>
+</div>

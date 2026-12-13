@@ -1,0 +1,54 @@
+---
+import { translation } from '../i18n';
+import DrawerHeader from './DrawerHeader.astro';
+import Icon from './Icon.astro';
+import type { SelectOption } from '../select';
+
+interface Props {
+  name: string;
+  id?: string;
+  label: string;
+  options?: SelectOption[];
+  value?: string | undefined;
+  placeholder?: string;
+  search?: string;
+  badge?: boolean;
+  required?: boolean;
+  submitOnSelect?: boolean;
+  drawerParent?: string;
+}
+
+const { name, id = name, label, options = [], value, placeholder = '—', search, badge, required, submitOnSelect, drawerParent } = Astro.props;
+const selected = options.find(item => item.value === value);
+const { t } = translation(Astro.params.route);
+---
+<div class:list={['choice', { choice_badge: badge }]} id={id} data-value={value}>
+  <label id={id + 'Label'} for={id + (submitOnSelect ? 'Trigger' : 'Input')}>{label}</label>
+  {!submitOnSelect && <span class="field__box">
+    <input id={id + 'Input'} name={name} value={value} required={required} autocomplete="off" data-choice-input />
+  </span>}
+  <button type="button" class="choice__trigger" id={id + 'Trigger'} popovertarget={id + 'Menu'} hidden={!submitOnSelect}
+    aria-labelledby={id + 'Label ' + id + 'Value'} aria-haspopup="dialog">
+    <span class="choice__icon" aria-hidden="true" lang={selected?.lang} data-icon={selected?.icon} hidden={!selected?.icon}></span>
+    <span id={id + 'Value'}><bdi lang={selected?.lang}>{selected?.label ?? placeholder}</bdi></span>
+    <Icon name="expand" />
+  </button>
+  <div class="choice__menu drawer" id={id + 'Menu'} popover="auto" role="dialog" aria-labelledby={id + 'Label'}>
+    <DrawerHeader parent={drawerParent} target={id + 'Menu'} title={label} />
+    {search && <div class="choice__search" hidden>
+      <input autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-autocomplete="list"
+        aria-label={search} placeholder={search} aria-controls={id + 'List'} />
+    </div>}
+    <div class="choice__options" id={id + 'List'} aria-labelledby={id + 'Label'}>
+      {options.map(item => (
+        <button type={submitOnSelect ? 'submit' : 'button'} name={submitOnSelect ? name : undefined} value={item.value}>
+          {item.icon && <span aria-hidden="true" lang={item.lang} data-icon={item.icon}></span>}
+          <bdi lang={item.lang}>{item.label}</bdi>
+        </button>
+      ))}
+    </div>
+    <p role="status" hidden>{t.noResults}</p>
+  </div>
+  {!submitOnSelect && <span class="field__error" id={id + 'Input-error'} aria-live="polite"></span>}
+  <template><Icon name="check" size={19} /></template>
+</div>

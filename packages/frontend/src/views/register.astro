@@ -1,0 +1,23 @@
+---
+import { translation } from '../i18n';
+import Notice from '../components/Notice.astro';
+import Button from '../components/Button.astro';
+import Layout from '../components/Layout.astro';
+import Field from '../components/Field.astro';
+const { t } = translation(Astro.params.route);
+---
+<Layout compact title={t.signup}>
+  <Notice id="invalid">{t.failed}</Notice>
+  <Notice id="signup-duplicate-error">{t.duplicateEmail}</Notice>
+  <Notice id="signup-mismatch-error">{t.inviteMismatch}</Notice>
+  <Notice id="signup-password-error">{t.requirements}</Notice>
+  <Notice id="invalid-email">{t.invalidEmail}</Notice>
+  <Notice id="invalid-name">{t.fullName} · {t.missing}</Notice>
+  <form method="post" action="/api/register" class="form">
+    <Field name="name" label={t.fullName} autocomplete="name" placeholder={t.yourName} />
+    <Field name="email" label={t.email} type="email" placeholder="you@example.com" autocomplete="username" />
+    <Field name="password" label={t.password} type="password" placeholder={t.newPassword} autocomplete="new-password" />
+    <Button>{t.create}</Button>
+  </form>
+  <p class="alternate">{t.existing} <a href="/">{t.signin}</a></p>
+</Layout>

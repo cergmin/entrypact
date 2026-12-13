@@ -1,0 +1,246 @@
+.shell {
+  --gutter: clamp(36px, 4.35vw, 88px);
+  --top: clamp(32px, 5.2vh, 68px);
+  min-height: 100svh;
+  padding: var(--top) var(--gutter);
+}
+.shell_auth {
+  --card-width: 458px;
+  --gutter: clamp(var(--space-4), 2.5vw, var(--space-8));
+  --top: var(--gutter);
+  display: grid;
+  isolation: isolate;
+  overflow: clip;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+}
+.shell_auth .header { position: absolute; z-index: 2; inset: var(--top) var(--gutter) auto; }
+.shell_auth .theme__trigger { background-color: var(--surface); box-shadow: var(--elevation-popup); }
+.shell_auth .theme__trigger:hover { background-color: var(--soft); }
+/* Breakpoint changes replace the sky and card immediately. */
+:root[data-auth]:not([data-switching]), :root:not([data-switching]) .shell_auth .content { transition: none; }
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--scene-sky);
+  overflow: hidden;
+  container-type: size;
+}
+.scene__sky {
+  --cloud-span: calc((100cqw - var(--card-width)) / 2 - clamp(12px, 2cqw, 40px));
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+.scene__sky_day {
+  /* The tall cloud starts 60% across the 16:9 painting. Keep it beyond the card. */
+  --sky-width: max(100cqw, 177.78cqh, 90cqw + var(--card-width));
+  background-image: url('/sky/summer.webp');
+  background-size: var(--sky-width) auto;
+  background-position: left min(0px, 54cqw + var(--card-width) / 2 - var(--sky-width) * .6) top;
+}
+.scene__sky_night {
+  /* Frame the crescent in the left gutter. Window height sets its scale. */
+  --moon-width: clamp(260px, min(36cqh, (100cqw - var(--card-width)) * 1.5), 360px);
+  background-image: url('/sky/moonrise-moon.webp'), url('/sky/moonrise.webp');
+  background-size: var(--moon-width) auto, cover;
+  background-position: left calc((100cqw - var(--card-width)) / 4 - var(--moon-width) / 2) top 18%, 20% center;
+  opacity: var(--night-sky, 0);
+  transition: opacity var(--motion-theme);
+}
+/* Only fetch the active sky on first paint. Keep the outgoing painting
+   behind the new one when the user changes themes. */
+.scene__sky_day { display: var(--day-layer, block); }
+.scene__sky_night { display: var(--night-layer, none); }
+:root[data-theme=dark],
+:root:has([name=theme][value=dark]:checked) {
+  --night-sky: 1;
+  --day-layer: none;
+  --night-layer: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]):has([name=theme][value=system]:checked) {
+    --night-sky: 1;
+    --day-layer: none;
+    --night-layer: block;
+  }
+}
+:root[data-switched] .scene__sky { display: block; }
+@starting-style {
+  :root[data-switching] .scene__sky_night { opacity: 0; }
+}
+
+.scene__sky::before {
+  content: '';
+  position: absolute;
+  background: center / contain no-repeat;
+}
+.scene__sky_day::before {
+  aspect-ratio: 16 / 9;
+  /* In narrow windows, keep the bank above the form and crop its left edge. */
+  top: clamp(4%, 50cqh - 300px + max(0px, var(--cloud-span) - 320px), 24%);
+  right: calc(100% - max(340px, var(--cloud-span)));
+  transform: translateY(-77%);
+  width: max(600px, 42cqw, var(--cloud-span));
+  background-image: url('/sky/summer-west.webp');
+}
+.scene__sky_night::before {
+  /* Keep the lit shoulder beside the card and crop the bank at the right edge. */
+  --bank-width: clamp(460px, 74cqh, 800px);
+  aspect-ratio: 4 / 5;
+  bottom: 0;
+  width: var(--bank-width);
+  right: min(0px, var(--cloud-span) - var(--bank-width) * .59, var(--cloud-span) * .5 - var(--bank-width) * .46);
+  background-image: url('/sky/moonrise-east.webp');
+  mask-image: linear-gradient(to right, transparent, black 27%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .scene__sky_night { transition: none; }
+}
+.shell_auth .content {
+  --surface: var(--auth-card);
+  position: relative;
+  width: min(100%, var(--card-width));
+  padding: clamp(22px, 5vw, 40px);
+  background: var(--surface);
+  border: 1px solid transparent;
+  border-radius: var(--radius-dialog);
+  box-shadow: var(--elevation-dialog);
+}
+.shell_auth h1 { font-size: clamp(1.65rem, 6vw, 2rem); text-align: center; }
+.passkeyArt { display: block; width: min(100%, clamp(156px, 30svh, 240px)); height: auto; margin: 0 auto var(--space-4); }
+.authTitle { margin-bottom: var(--space-8); }
+h1:not(.authTitle) ~ .notice { margin-top: var(--space-4); }
+.shell_auth .intro { margin: var(--space-2) 0 28px; text-align: center; font-size: var(--font-label); }
+.shell_auth .alternate { margin-top: var(--space-6); }
+
+.header, .nav, .nav a, .app, .divider {
+  display: flex;
+  align-items: center;
+}
+
+.header, .nav { flex-wrap: wrap; }
+.header { justify-content: space-between; gap: var(--space-3); }
+.content { min-width: 0; }
+h1 { font-size: var(--font-heading); letter-spacing: -.052em; line-height: 1.14; font-weight: 680; }
+.intro { text-wrap-style: balance; color: var(--muted); margin: var(--space-3) 0 34px; letter-spacing: -.018em; overflow-wrap: anywhere; }
+.divider { gap: var(--space-4); font-size: var(--font-small); color: var(--muted); margin: 22px 0; }
+.divider::before, .divider::after { content: ''; height: 1px; background: var(--line); flex: 1; }
+.alternate { color: var(--muted); margin-top: 30px; text-align: center; font-size: var(--font-small); }
+.alternate a { margin-inline-start: 3px; }
+.content:has(.requirements) .form { --form-gap: var(--space-4); }
+.content:has(.requirements) .alternate { margin-top: var(--space-5); }
+.shell_member { display: block; width: min(100%, 1080px); margin: auto; }
+.shell_member .content { width: 100%; padding: 40px 0 64px; }
+.nav { gap: 28px; margin-top: 35px; border-bottom: 1px solid var(--line); }
+.nav a { padding: 14px 0; gap: var(--space-2); font-size: var(--font-label); color: var(--muted); border-bottom: 2px solid transparent; }
+.nav a[aria-current], .nav a:hover { color: var(--accent); border-color: currentColor; }
+.apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 268px), 1fr)); gap: 18px; }
+.app, .panel { padding: var(--space-6); border-radius: var(--radius-lg); border: 1px solid var(--line); box-shadow: var(--elevation-panel); }
+.app { gap: var(--space-4); color: var(--text); overflow-wrap: anywhere; }
+.app:hover { border-color: var(--accent); }
+.app__symbol { color: var(--accent); background: var(--soft); flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 13px; font-size: 1.375rem; }
+.app svg { margin-inline-start: auto; }
+.panel { max-width: 680px; margin-top: 18px; }
+h2 { font-size: 1.3125rem; letter-spacing: -.035em; }
+.panel p, .member { color: var(--muted); margin: var(--space-3) 0; overflow-wrap: anywhere; }
+.member { display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; padding-bottom: 10px; border-bottom: var(--control-border); }
+.panel .form, details .form { margin-top: 22px; max-width: 410px; }
+.panel .action { width: fit-content; max-width: 100%; }
+details { margin-top: var(--space-5); }
+@supports (interpolate-size: allow-keywords) {
+  @media (prefers-reduced-motion: no-preference) {
+    details::details-content {
+      display: flow-root;
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      overflow-clip-margin: 5px;
+      transition: block-size var(--motion-disclosure), content-visibility var(--motion-disclosure) allow-discrete;
+    }
+    details[open]::details-content { block-size: auto; }
+  }
+}
+iframe, pre { border: 0; width: 100%; margin-top: var(--space-4); background: var(--soft); border-radius: 12px; }
+.panel iframe[name=invite] { height: 66px; }
+pre { padding: var(--space-4); white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--font-small); }
+
+@media (max-width: 820px) {
+  .shell_member { --top: 32px; --gutter: max(24px, 6vw); }
+  .shell_member .content { padding-bottom: 54px; }
+  .panel { padding: 18px; }
+  .nav { gap: 18px; }
+  .nav a { font-size: var(--font-small); }
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .scene { display: none; }
+  .shell_auth {
+    min-height: 100dvh;
+    padding: calc(var(--top) + var(--target-size) + var(--space-4)) clamp(20px, 6vw, 32px) var(--space-6);
+  }
+  .shell_auth .theme__trigger { box-shadow: none; }
+  .shell_auth .content {
+    --surface: inherit;
+    width: min(100%, 400px);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+@media (max-width: 460px) {
+  .authTitle { margin-bottom: var(--space-6); }
+  .shell_auth .intro { margin-bottom: var(--space-5); }
+  .shell_auth .form { --form-gap: var(--space-4); }
+  .nav svg { display: none; }
+  .shell_member { --gutter: 18px; }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .shell_auth .theme__trigger { border: var(--control-border); }
+  .shell_auth .content { border-color: var(--edge); box-shadow: none; }
+}
+@media (forced-colors: active) {
+  .nav a[aria-current] { text-decoration: underline; }
+  .scene { display: none; }
+}
+
+.enrollment { display: grid; justify-items: center; gap: var(--space-4); margin-bottom: var(--space-5); }
+.verifyActions { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+.enrollment__skip { margin-top: var(--space-3); }
+.enrollment__qr { border-radius: var(--radius-md); background: white; forced-color-adjust: none; }
+.enrollment__data, .enrollment__frame {
+  margin: 0;
+  text-align: center;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+.enrollment__data { padding: var(--space-3); min-height: calc(2lh + 2 * var(--space-3)); text-wrap: balance; letter-spacing: .04em; }
+.enrollment__output { position: relative; width: 100%; min-width: 0; }
+.enrollment__output:has(.enrollment__copy) pre { padding-right: calc(var(--target-size) + var(--space-2)); }
+.enrollment__output:dir(rtl):has(.enrollment__copy) pre { padding-right: var(--space-3); padding-left: calc(var(--target-size) + var(--space-2)); }
+.enrollment__copy {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: var(--space-1);
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: var(--target-size);
+  height: var(--target-size);
+  color: var(--muted);
+  border-radius: var(--radius-sm);
+}
+.enrollment__copy:hover { color: var(--accent); background: var(--surface); }
+.enrollment__copy[data-done] svg:first-child, .enrollment__copy:not([data-done]) svg:last-child { display: none; }
+.enrollment__copy[data-done] { color: var(--positive); }
+.enrollment__data span { display: inline-block; margin-inline: .35ch; }
+.enrollment__frame { height: 5rem; }
+.enrollment_recovery .enrollment__frame { height: 17rem; }
+.enrollment_recovery .enrollment__data { line-height: 2; min-height: calc(10lh + 2 * var(--space-3)); }
+@media (scripting: none) { .enrollment__output { display: none; } }
+.enrollment_recovery { margin-bottom: var(--space-3); }
+.shell_auth .intro:has(+ .enrollment) { margin-bottom: var(--space-4); }
