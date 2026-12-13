@@ -1,0 +1,36 @@
+{
+  "name": "entrypact",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": "26.15.0"
+  },
+  "scripts": {
+    "dev": "node tooling/dev.mjs",
+    "dev:db": "node tooling/dev.mjs db",
+    "dev:backend": "node tooling/dev.mjs backend",
+    "dev:frontend": "node tooling/dev.mjs frontend",
+    "build": "docker build --tag entrypact:local .",
+    "scan:image": "node tooling/scan-image.mjs",
+    "build:frontend": "pnpm --dir packages/frontend build",
+    "build:backend": "tsc -p packages/backend && esbuild packages/backend/src/server.ts --bundle --platform=node --target=node26 --format=esm --minify --outfile=dist/backend/server.mjs",
+    "format": "eslint . --fix --fix-type layout",
+    "lint": "eslint . --max-warnings 0 && stylelint \"packages/frontend/src/**/*.{css,astro}\" --allow-empty-input",
+    "typecheck": "pnpm --dir packages/frontend exec astro sync && tsc -p packages/common && tsc -p packages/frontend && tsc -p packages/backend && tsc -p . && pnpm --dir tooling exec astro-check --root ../packages/frontend",
+    "check:example": "docker compose -f example/docker-compose.yml config --quiet",
+    "test": "node --import tsx --test tooling/*.test.mjs tooling/*.test.ts",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@stylistic/eslint-plugin": "6.1.0",
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "postcss-html": "2.0.1",
+    "stylelint": "18.2.0",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2"
+  }
+}

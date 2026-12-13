@@ -1,0 +1,11 @@
+{
+  "name": "Metrics",
+  "url": "https://metrics.example.org",
+  "oidc": {
+    "enabled": false
+  },
+  "forwardAuth": {
+    "enabled": true,
+    "hosts": ["metrics.example.org", "monitoring.example.org"]
+  }
+}

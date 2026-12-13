@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@backend": ["./packages/backend/src/index.ts"],
+      "@backend/*": ["./packages/backend/src/*.ts", "./packages/backend/src/*"],
+      "@frontend": ["./packages/frontend/src/index.ts"],
+      "@frontend/*": ["./packages/frontend/src/*"],
+      "@common": ["./packages/common/index.ts"],
+      "@common/*": ["./packages/common/*.ts", "./packages/common/*"]
+    },
+    "strict": true,
+    "noEmit": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": ["tooling/**/*.ts"]
+}

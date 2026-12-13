@@ -1,0 +1,32 @@
+# 04 · Development and production infrastructure
+
+Owner requirements recorded on 2026-12-13. The lifecycle and build commands are implemented. Product features are outside this scope.
+
+## Local development
+
+The [development commands](../../README.md#development) run Astro and Node.js watchers on the host. Docker Compose manages PostgreSQL. The generated password and PostgreSQL cluster persist together under the ignored `storage/` directory. The [PostgreSQL 19 image](https://hub.docker.com/_/postgres) mounts the parent directory `/var/lib/postgresql`. All published development ports bind to loopback.
+
+PostgreSQL 19.0 supersedes the initial 18.7 development image. Check [major upgrade requirements](https://www.postgresql.org/docs/19/upgrading.html) before changing an existing cluster. Preserve the old directory and migrate any application data before switching.
+
+The [supervisor](../../tooling/dev.mjs) starts only the selected services. Each invocation uses a separate Compose project. The database container name prevents simultaneous instances from writing to the same cluster. Keep Compose attached and Astro in foreground mode, including under agent-driven terminals. On Ctrl+C, SIGTERM, SIGHUP or child exit, stop the other managed processes, wait for them and remove this invocation's Compose resources. Never delete the data directory during shutdown.
+
+The API uses [Drizzle with Postgres.js](https://orm.drizzle.team/docs/get-started-postgresql). `GET /api/ready` performs a simple query, returns 204 on success and returns 503 without database details on failure. No application tables or migrations exist yet.
+
+## Production image
+
+- Follow [Docker build guidance](https://docs.docker.com/build/building/best-practices/) with pinned base image digests and separate build and runtime stages. The build uses a frozen lockfile and disables dependency lifecycle scripts. Compile without network access after dependency installation.
+- Limit the build context with [.dockerignore](../../.dockerignore). Keep credentials, local databases, host dependencies and local build artifacts outside it. Files under public assets are public by design.
+- Copy only static output and the esbuild bundle into [Distroless Node.js](https://github.com/GoogleContainerTools/distroless). Run as UID/GID 65532. No shell, package manager, source tree, ORM CLI or `node_modules` directory is required. Review bundle dependencies when adding dynamic imports or native modules.
+- Expose only `3000/tcp`. The [HTTP handler](../../packages/backend/src/http.ts) reserves `/api` and `/api/*` for backend routes, including JSON errors. Serve static GET and HEAD requests from `/app/frontend`. Keep configuration and backend code outside that directory. The [Compose example](../../example/docker-compose.yml) publishes the port on loopback at `8080` by default.
+- Application files are root-owned and read-only. Node.js runs with the permission model enabled, read access to `/app` and `/etc/entrypact`, network access and no filesystem write grant. The `--allow-net` flag is experimental in the pinned Node.js runtime. Recheck it during upgrades.
+- Enforce a [read-only root filesystem](https://docs.docker.com/reference/cli/docker/container/run/#read-only) at deployment, mount configuration read-only, drop all capabilities and enable `no-new-privileges`. Follow [OWASP container guidance](https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html). Database credentials are runtime inputs.
+- Digest pins require deliberate updates. Before release, review the base images, scan the final image and locked application dependencies, and repeat the integration checks. A small bundle alone cannot establish that dependencies are free of known vulnerabilities.
+
+## Acceptance checks
+
+1. Start `pnpm dev`, wait for `/api/ready` through Astro, change a watched file on each side and verify that the services recover. Stop with Ctrl+C and confirm ports 4321, 4322 and 54329 are free and the Compose project is gone.
+2. Restart and confirm that PostgreSQL reuses the cluster. Run the standalone commands independently. Closing one terminal must leave independently started services intact. Starting a second stack against the same cluster must fail without stopping the first one.
+3. Check both host builds under `dist/`. Verify that `pnpm build` creates `entrypact:local` without relying on host build outputs.
+4. Inspect the running container for UID/GID 65532, a read-only root and configuration mount, all capabilities dropped and privilege escalation disabled. Confirm writes to `/tmp` fail.
+5. On the same port, verify that `/` matches the static build, `/api` returns JSON and `/api/ready` returns 204 with PostgreSQL available. Unknown API paths must return JSON 404 even when a matching static file exists. Neither the backend bundle nor configuration may be served.
+6. Run [`pnpm scan:image`](../../README.md#image-scanning) after building. Verify that Trivy inspected OS packages and review `dist/trivy.json`. A scan failure, High or Critical vulnerability or secret finding must produce a nonzero exit status. Check JavaScript dependencies separately because bundling removes package manifests.

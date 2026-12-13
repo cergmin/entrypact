@@ -1,0 +1,13 @@
+{
+  "name": "Documentation",
+  "url": "https://docs.example.org",
+  "oidc": {
+    "enabled": true,
+    "clientId": "docs",
+    "clientSecretEnv": "DOCS_OIDC_SECRET",
+    "redirectUris": ["https://docs.example.org/auth/callback"]
+  },
+  "forwardAuth": {
+    "enabled": false
+  }
+}

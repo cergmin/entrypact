@@ -1,0 +1,12 @@
+packages:
+  - packages/frontend
+  - packages/backend
+  - packages/common
+  - tooling
+
+allowBuilds:
+  esbuild: false
+
+# pnpm added this exact exception for the new release. Remove it on the next tsx update.
+minimumReleaseAgeExclude:
+  - tsx@4.23.16

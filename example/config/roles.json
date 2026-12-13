@@ -1,0 +1,6 @@
+{
+  "roles": {
+    "admin": { "apps": ["docs", "metrics"] },
+    "user": { "apps": ["docs"] }
+  }
+}

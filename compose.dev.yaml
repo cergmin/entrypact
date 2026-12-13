@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:19.0-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
+    container_name: entrypact-dev-db
+    environment:
+      POSTGRES_USER: entrypact
+      POSTGRES_DB: entrypact
+      POSTGRES_PASSWORD: ${ENTRYPACT_DEV_PASSWORD:?Start with pnpm dev or pnpm dev:db}
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - ./storage/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "entrypact", "-d", "entrypact"]
+      interval: 2s
+      timeout: 2s
+      retries: 20

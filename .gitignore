@@ -1,0 +1,14 @@
+node_modules/
+/storage/
+.pnpm-store/
+.astro/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
+
+.env
+.env.*
+!example/.env
+example/local/

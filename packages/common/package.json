@@ -1,0 +1,5 @@
+{
+  "name": "@entrypact/common",
+  "private": true,
+  "type": "module"
+}

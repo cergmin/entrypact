@@ -1,0 +1,14 @@
+{
+  "name": "@entrypact/backend",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "better-auth": "1.8.0-beta.13",
+    "drizzle-orm": "0.45.4",
+    "postgres": "4.3.0",
+    "sirv": "3.0.2"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.11"
+  }
+}
