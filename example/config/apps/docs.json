@@ -4,6 +4,7 @@
   "oidc": {
     "enabled": true,
     "clientId": "docs",
+    "signingAlgorithm": "ES256",
     "clientSecretEnv": "DOCS_OIDC_SECRET",
     "redirectUris": ["https://docs.example.org/auth/callback"]
   },
