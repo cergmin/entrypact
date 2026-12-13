@@ -3,12 +3,19 @@ set -euo pipefail
 
 export ENTRYPACT_DEV_PASSWORD
 ENTRYPACT_DEV_PASSWORD=$(openssl rand -hex 24)
+export DATABASE_URL="postgres://entrypact:$ENTRYPACT_DEV_PASSWORD@db:5432/entrypact"
 export HTTP_PORT=0
 project="entrypact-smoke-$(openssl rand -hex 6)"
 compose() {
   docker compose -p "$project" -f example/docker-compose.yml -f tooling/compose.smoke.yaml "$@"
 }
-trap 'compose down --volumes' EXIT
+cleanup() {
+  if (( $1 != 0 )); then
+    compose logs --no-color --tail 30 entrypact 2>&1 | sed "s/$ENTRYPACT_DEV_PASSWORD/[redacted]/g" || true
+  fi
+  compose down --volumes
+}
+trap 'cleanup "$?"' EXIT
 compose up --detach --wait --wait-timeout 90
 
 url="http://$(compose port entrypact 3000)"
