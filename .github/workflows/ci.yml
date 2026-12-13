@@ -49,16 +49,23 @@ jobs:
     timeout-minutes: 15
     steps:
       - &checkoutEvent
-        if: github.event_name != 'push'
         uses: actions/checkout@v7.0.1
         with:
+          fetch-depth: ${{ github.event_name == 'push' && matrix.commit != github.sha && '0' || '1' }}
           persist-credentials: false
-      - &checkoutPush
-        if: github.event_name == 'push'
-        uses: actions/checkout@v7.0.1
-        with:
-          ref: ${{ matrix.commit }}
-          persist-credentials: false
+      - &selectAncestor
+        name: Verify the event tip and select a pushed ancestor
+        env:
+          REVISION: ${{ matrix.commit }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [[ "$REVISION" != "$GITHUB_SHA" ]]; then
+            test "$GITHUB_EVENT_NAME" = push
+            [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+            git merge-base --is-ancestor "$REVISION" "$GITHUB_SHA"
+            git checkout --detach "$REVISION"
+            test "$(git rev-parse HEAD)" = "$REVISION"
+          fi
       - &node
         uses: actions/setup-node@v7.2.0
         with:
@@ -99,7 +106,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - *checkoutEvent
-      - *checkoutPush
+      - *selectAncestor
       - *node
       - *pnpm
       - name: Scan the checkout for secrets
@@ -123,7 +130,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - *checkoutEvent
-      - *checkoutPush
+      - *selectAncestor
       - *node
       - *pnpm
       - name: Pin BuildKit for reproducible image permissions
