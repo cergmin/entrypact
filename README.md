@@ -53,10 +53,21 @@ The [deployment example](example/README.md) serves static files and the API on o
 | Quality | Frozen install, ESLint, Stylelint, TypeScript, Astro diagnostics, tests, both host builds, actionlint and ShellCheck |
 | Security | Trivy secret scan of the checkout and `pnpm audit --audit-level high` including development dependencies |
 | Production | Compose validation, Docker build checks, image build, Trivy image scan and a PostgreSQL smoke test |
+| Publish | Push the tested images to GHCR after all checks pass on a push to `main` |
 
-Any detected secret, High or Critical vulnerability or scanner error fails CI. The checkout scan reports file paths and rule identifiers. The image report stays on the runner. CI requires no deployment credentials and publishes no images.
+Any detected secret, High or Critical vulnerability or scanner error fails CI. The checkout scan reports file paths and rule identifiers. The image report stays on the runner.
 
 After `pnpm build && pnpm scan:image`, run `bash tooling/smoke.sh` from the repository root with Docker Compose, OpenSSL, curl and jq. The [test override](tooling/compose.smoke.yaml) starts a separate PostgreSQL database without a host data mount or published database port. The app binds to a random loopback port. The script removes its Compose project and temporary volumes on exit.
+
+### Development image
+
+```sh
+docker pull ghcr.io/cergmin/entrypact:development
+```
+
+Only pushes to `main` publish images. CI queues these runs and publishes each tested image in push order after all checks for the push pass. The last image carries the tip's SHA in the `org.opencontainers.image.revision` label. The workflow never writes `latest`. Pull requests, other branches, Git tags and manual runs only run checks.
+
+The publisher uses the workflow's `GITHUB_TOKEN` with package write access. It loads the scanned images from one-day workflow artifacts and verifies the revision after pulling the final tag. Pull access follows the [package visibility settings](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
 
 ### Image scanning
 

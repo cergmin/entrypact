@@ -4,7 +4,9 @@
 
 **Workspace.** [Frontend](../packages/frontend/), [backend](../packages/backend/) and [common](../packages/common/) live in `packages/` and share [import aliases](../README.md#import-aliases). After the move, both watchers reloaded successfully and the proxied readiness check returned 204. ESLint owns formatting and requires semicolons. Use `pnpm format` for layout fixes.
 
-**Continuous integration.** [GitHub Actions](../.github/workflows/ci.yml) checks pushed commits individually, pull request merges and manual runs. Quality and security passed on GitHub. The [smoke test](../tooling/smoke.sh) passed locally, but the [initial hosted builds](https://github.com/cergmin/entrypact/actions/runs/49057940305) produced a bundle that Node.js could not open at runtime. CI now pins BuildKit and logs startup failures with the temporary password redacted. Multi-commit pushes and pull requests still need hosted verification.
+**Continuous integration.** [GitHub Actions](../.github/workflows/ci.yml) checks pushed commits individually, pull request merges and manual runs. [All jobs passed on GitHub](https://github.com/cergmin/entrypact/actions/runs/49058131263) after pinning BuildKit. The [smoke test](../tooling/smoke.sh) confirmed HTTP 204 with PostgreSQL. Trivy reported 48 findings, none High or Critical, and no secrets. Multi-commit pushes and pull requests still need hosted verification.
+
+**Development image.** Only pushes to `main` publish [the tested images](../README.md#development-image) to GHCR under `development`. The publisher never updates `latest`. Simulated a three-commit push and a stale rerun. Check the hosted publish job for the final revision and registry digest.
 
 **Development.** [The foreground supervisor](../tooling/dev.mjs) manages Astro, Node.js watch mode and PostgreSQL 19.0 via Compose. Drizzle and Postgres.js power `GET /api/ready`. The development cluster and its generated password persist under ignored `storage/`. The previous empty PostgreSQL 18 cluster was preserved in `storage/postgres-18-backup/`. The schema is intentionally empty.
 

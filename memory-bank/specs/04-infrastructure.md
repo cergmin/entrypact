@@ -28,7 +28,11 @@ The API uses [Drizzle with Postgres.js](https://orm.drizzle.team/docs/get-starte
 
 **Implementation choices.** The [CI workflow](../../.github/workflows/ci.yml) expands the push payload into a matrix of distinct commit SHAs, including the tip. Skip ref deletions. Check pull request merge revisions and allow manual runs. Keep other revisions running after a failure. Reject pushes beyond the GitHub matrix limit explicitly. Use read-only repository access, pinned actions and the repository's Node.js and pnpm versions. Keep CI independent of deployment secrets.
 
-The [three jobs](../../README.md#continuous-integration) cover code quality and builds, dependency and source security, and the production image. Apply the image severity threshold to locked dependencies, including development packages. Fail on any secret finding or scanner error. Keep raw scan reports private. Exercise the deployment example against a disposable database without using local development data.
+The [verification jobs](../../README.md#continuous-integration) cover code quality and builds, dependency and source security, and the production image. Apply the image severity threshold to locked dependencies, including development packages. Fail on any secret finding or scanner error. Keep raw scan reports private. Exercise the deployment example against a disposable database without using local development data.
+
+**Owner requirement, 2026-12-13.** Publish each commit pushed to `main` to GitHub Container Registry with the single tag `development`. Never update `latest`. Other refs, pull requests and manual runs cannot publish.
+
+**Implementation choices.** Queue main pushes and require all checks for the push to pass. Transfer the scanned and tested images to an isolated publisher with package write access. Preserve push order, publish the tip last and prevent older reruns from overwriting a newer successful publication. See the [development image](../../README.md#development-image).
 
 ## Acceptance checks
 
@@ -40,3 +44,4 @@ The [three jobs](../../README.md#continuous-integration) cover code quality and 
 6. Run [`pnpm scan:image`](../../README.md#image-scanning) after building. Verify that Trivy inspected OS packages and review `dist/trivy.json`. A scan failure, High or Critical vulnerability or secret finding must produce a nonzero exit status. Check JavaScript dependencies separately because bundling removes package manifests.
 7. Push two commits together. Confirm that each SHA has its own quality, security and production jobs. A failure on one SHA must not cancel the other. Check the proposed merge on a pull request and the selected ref on a manual run.
 8. Run the [smoke test](../../tooling/smoke.sh) with the built image. Verify the HTTP responses and container restrictions, then confirm that the test containers, network and temporary volumes are gone. Leave the development cluster untouched.
+9. After a successful main push, pull `ghcr.io/cergmin/entrypact:development` and compare the revision label with the pushed tip. Verify each commit appears in the publication log in order. Failed checks, other refs, pull requests, manual runs and stale reruns must leave the tag unchanged. Confirm that no push targets `latest`.
