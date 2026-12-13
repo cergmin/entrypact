@@ -6,7 +6,9 @@
 
 **Continuous integration.** [GitHub Actions](../.github/workflows/ci.yml) checks pushed commits individually, pull request merges and manual runs. [All jobs passed on GitHub](https://github.com/cergmin/entrypact/actions/runs/49058131263) after pinning BuildKit. The [smoke test](../tooling/smoke.sh) confirmed HTTP 204 with PostgreSQL. Trivy reported 48 findings, none High or Critical, and no secrets. Multi-commit pushes and pull requests still need hosted verification.
 
-**Development image.** Only pushes to `main` publish [the tested images](../README.md#development-image) to GHCR under `development`. The publisher never updates `latest`. Simulated a three-commit push and a stale rerun. Check the hosted publish job for the final revision and registry digest.
+**CI security.** [Trust boundaries](specs/04-infrastructure.md#ci-trust-boundaries) preserve the owner's direct pushes and require reviewed squash PRs for others. GitHub enforces external run approvals, an action allowlist and main-only publication through the deployment environment. Local checks covered the lockfile, event revision selection, the gate and eight invalid artifact cases. A live external PR remains untested.
+
+**Development image.** Only pushes to `main` publish [the tested images](../README.md#development-image) to GHCR under `development`. The publisher never updates `latest`. The [first publication](https://github.com/cergmin/entrypact/actions/runs/49058767586/job/150905463419) verified revision `aea4f89` and matching push and pull digests. Three-commit ordering and stale rerun protection were tested locally with simulated events.
 
 **Development.** [The foreground supervisor](../tooling/dev.mjs) manages Astro, Node.js watch mode and PostgreSQL 19.0 via Compose. Drizzle and Postgres.js power `GET /api/ready`. The development cluster and its generated password persist under ignored `storage/`. The previous empty PostgreSQL 18 cluster was preserved in `storage/postgres-18-backup/`. The schema is intentionally empty.
 

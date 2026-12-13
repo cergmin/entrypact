@@ -53,11 +53,20 @@ The [deployment example](example/README.md) serves static files and the API on o
 | Quality | Frozen install, ESLint, Stylelint, TypeScript, Astro diagnostics, tests, both host builds, actionlint and ShellCheck |
 | Security | Trivy secret scan of the checkout and `pnpm audit --audit-level high` including development dependencies |
 | Production | Compose validation, Docker build checks, image build, Trivy image scan and a PostgreSQL smoke test |
+| CI gate | Require all revisions and verification jobs to succeed before merge or publication |
 | Publish | Push the tested images to GHCR after all checks pass on a push to `main` |
 
 Any detected secret, High or Critical vulnerability or scanner error fails CI. The checkout scan reports file paths and rule identifiers. The image report stays on the runner.
 
 After `pnpm build && pnpm scan:image`, run `bash tooling/smoke.sh` from the repository root with Docker Compose, OpenSSL, curl and jq. The [test override](tooling/compose.smoke.yaml) starts a separate PostgreSQL database without a host data mount or published database port. The app binds to a random loopback port. The script removes its Compose project and temporary volumes on exit.
+
+### Reviewing external contributions
+
+The repository requires maintainer approval for workflow runs from all external contributors. Review the exact revision in **Files changed** before authorizing a run. Check workflows, local actions, dependency and lockfile changes, lifecycle scripts, tests, Docker and Compose files. Treat job logs and artifacts from a PR as untrusted. Never run PR code in a privileged workflow or on a persistent runner.
+
+Review the final diff again before squash merging. Check that the expected jobs ran and the `CI gate` passed. Approval to run tests is separate from approval to merge. The owner retains direct push access, so avoid bypassing reviews for outside contributions. Once merged, the code becomes a trusted build input.
+
+CI uses fresh GitHub-hosted runners and [disables Actions cache access](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#controlling-cache-access-with-cache-mode). BuildKit's package store stays in the job. The repository allows only the reviewed action commits in [actions.lock](.github/workflows/actions.lock). To update an action, check its upstream release and source, regenerate the lockfile with [gh actions-lock](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles), verify with `gh actions-lock --verify` and update the repository allowlist. Retire the old SHA after rollout.
 
 ### Development image
 
@@ -67,7 +76,7 @@ docker pull ghcr.io/cergmin/entrypact:development
 
 Only pushes to `main` publish images. CI queues these runs and publishes each tested image in push order after all checks for the push pass. The last image carries the tip's SHA in the `org.opencontainers.image.revision` label. The workflow never writes `latest`. Pull requests, other branches, Git tags and manual runs only run checks.
 
-The publisher uses the workflow's `GITHUB_TOKEN` with package write access. It loads the scanned images from one-day workflow artifacts and verifies the revision after pulling the final tag. Pull access follows the [package visibility settings](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
+Only the publisher has package write access. It runs in the main-only `ghcr-development` environment without checking out code. It verifies the current run's one-day artifacts, SHA-256 digests and image labels, then verifies the revision after pulling the final tag. Use **Re-run all jobs** to regenerate artifacts for a new attempt. Pull access follows the [package visibility settings](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
 
 ### Image scanning
 

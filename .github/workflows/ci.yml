@@ -5,8 +5,8 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
+cache-mode: none
 
 # Queue main pushes before checks start so faster builds cannot overtake slower ones.
 concurrency:
@@ -27,14 +27,19 @@ jobs:
       - name: Select every pushed commit or the requested revision
         id: select
         run: |
-          commits=$(jq -c '
-            [.commits[]?.id | select(. != env.GITHUB_SHA)] + [env.GITHUB_SHA] |
-            if length > 256 then error("Push exceeds the 256-commit matrix limit")
+          commits=$(jq -ce '
+            if env.GITHUB_EVENT_NAME == "push" then
+              [.commits[]?.id | select(. != env.GITHUB_SHA)] + [env.GITHUB_SHA]
+            else [env.GITHUB_SHA] end |
+            if any(test("^[a-f0-9]{40}$") | not) then error("Invalid commit SHA")
+            elif length > 256 then error("Push exceeds the 256-commit matrix limit")
             else . end
           ' "$GITHUB_EVENT_PATH")
           echo "commits=$commits" >> "$GITHUB_OUTPUT"
 
   quality:
+    permissions: &checkoutAccess
+      contents: read
     needs: revisions
     strategy: &revisions
       fail-fast: false
@@ -43,13 +48,19 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - &checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkoutEvent
+        if: github.event_name != 'push'
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - &checkoutPush
+        if: github.event_name == 'push'
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ matrix.commit }}
           persist-credentials: false
       - &node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
@@ -70,20 +81,25 @@ jobs:
         if: *installed
       - name: Lint GitHub Actions workflows and the smoke test
         if: ${{ !cancelled() }}
-        # actionlint 1.7.12 predates GitHub's concurrency queue setting.
+        # actionlint 1.7.12 predates cache-mode and the concurrency queue.
         run: |
+          grep -Fx 'cache-mode: none' .github/workflows/ci.yml
+          grep -Fx '  queue: max' .github/workflows/ci.yml
           docker run --rm --network=none --cap-drop=ALL --security-opt=no-new-privileges \
             --mount "type=bind,source=$PWD,target=/repo,readonly" --workdir /repo \
             --entrypoint sh rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
-            -ec 'actionlint -ignore "^unexpected key \"queue\" for \"concurrency\" section\." && shellcheck tooling/smoke.sh'
+            -ec 'actionlint -ignore "^unexpected key \"queue\" for \"concurrency\" section\." \
+              -ignore "^unexpected key \"cache-mode\" for \"workflow\" section\." && shellcheck tooling/smoke.sh'
 
   security:
+    permissions: *checkoutAccess
     needs: revisions
     strategy: *revisions
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - *checkout
+      - *checkoutEvent
+      - *checkoutPush
       - *node
       - *pnpm
       - name: Scan the checkout for secrets
@@ -100,12 +116,14 @@ jobs:
         if: ${{ !cancelled() && steps.pnpm.outcome == 'success' }}
 
   production:
+    permissions: *checkoutAccess
     needs: revisions
     strategy: *revisions
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - *checkout
+      - *checkoutEvent
+      - *checkoutPush
       - *node
       - *pnpm
       - name: Pin BuildKit for reproducible image permissions
@@ -130,21 +148,36 @@ jobs:
       - name: Test the deployment with PostgreSQL
         run: bash tooling/smoke.sh
       - name: Export the tested image
-        if: &mainPush github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted
+        if: &mainPush >-
+          github.event_name == 'push' && github.repository_id == '1246865822' &&
+          github.ref == 'refs/heads/main' && github.ref_protected &&
+          !github.event.deleted && !github.event.forced
         run: docker image save entrypact:local -o "$RUNNER_TEMP/image.tar"
       - name: Transfer the tested image to the publisher
         if: *mainPush
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7.0.2
         with:
-          name: image-${{ matrix.commit }}
+          name: image-${{ github.run_attempt }}-${{ matrix.commit }}
           path: ${{ runner.temp }}/image.tar
           retention-days: 1
           if-no-files-found: error
-          overwrite: true
+
+  gate:
+    name: CI gate
+    needs: [revisions, quality, security, production]
+    if: always() && github.event.deleted != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require every check for every revision
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'length == 4 and all(. == "success")' <<< "$RESULTS"
 
   publish:
     if: *mainPush
-    needs: [revisions, quality, security, production]
+    needs: [revisions, gate]
+    environment: ghcr-development
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -166,16 +199,35 @@ jobs:
             exit 0
           fi
 
-          image="ghcr.io/$(echo "$GH_REPO" | tr '[:upper:]' '[:lower:]'):development"
+          test "$GITHUB_REF" = refs/heads/main
+          image=ghcr.io/cergmin/entrypact:development
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d)
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io' EXIT
+          cd "$RUNNER_TEMP"
+          jq -e 'length > 0 and last == env.GITHUB_SHA and all(test("^[a-f0-9]{40}$"))' <<< "$COMMITS"
           jq -r '.[]' <<< "$COMMITS" | while read -r sha; do
             echo "Publishing $sha as $image"
-            gh run download "$GITHUB_RUN_ID" --name "image-$sha" --dir "$RUNNER_TEMP"
-            docker image load -i "$RUNNER_TEMP/image.tar"
-            rm "$RUNNER_TEMP/image.tar"
+            name="image-$GITHUB_RUN_ATTEMPT-$sha"
+            artifact=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts?name=$name" |
+              jq -ce --arg name "$name" '
+                select(.total_count == 1) | .artifacts[0] |
+                select(.name == $name and .expired == false and
+                  (.workflow_run.id | tostring) == env.GITHUB_RUN_ID and
+                  (.workflow_run.head_repository_id | tostring) == env.GITHUB_REPOSITORY_ID and
+                  .workflow_run.head_branch == "main" and .workflow_run.head_sha == env.GITHUB_SHA and
+                  (.digest | test("^sha256:[a-f0-9]{64}$")) and (.id | type == "number"))')
+            id=$(jq -r '.id' <<< "$artifact")
+            gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > image.zip
+            test "sha256:$(sha256sum image.zip | cut -d' ' -f1)" = "$(jq -r .digest <<< "$artifact")"
+            test "$(unzip -Z1 image.zip)" = image.tar
+            unzip -p image.zip image.tar | docker image load
+            rm image.zip
             revision=$(docker image inspect entrypact:local --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
             test "$revision" = "$sha"
+            source=$(docker image inspect entrypact:local --format '{{index .Config.Labels "org.opencontainers.image.source"}}')
+            test "$source" = "$GITHUB_SERVER_URL/$GH_REPO"
             docker image tag entrypact:local "$image"
             docker image push "$image"
           done

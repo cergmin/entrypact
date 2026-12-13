@@ -34,6 +34,12 @@ The [verification jobs](../../README.md#continuous-integration) cover code quali
 
 **Implementation choices.** Queue main pushes and require all checks for the push to pass. Transfer the scanned and tested images to an isolated publisher with package write access. Preserve push order, publish the tip last and prevent older reruns from overwriting a newer successful publication. See the [development image](../../README.md#development-image).
 
+### CI trust boundaries
+
+**Owner requirement, 2026-12-13.** Isolate outside PRs from publishing and prevent cache poisoning. Preserve direct pushes to `main` for the owner. Require a reviewed PR for everyone else. Use squash merges so intermediate PR commits do not become publishable revisions.
+
+**Implementation choices.** Apply [external review controls](../../README.md#reviewing-external-contributions), CODEOWNERS, fresh review on changes and the GitHub Actions `CI gate`. Block force pushes and deletion for all actors. Require approval for all external fork runs. Use `pull_request`, ephemeral hosted runners, no Actions cache access and no persisted checkout credentials. Grant only read access to verification jobs that need code. Pin actions through the generated lockfile and repository allowlist. Isolate publication in a main-only environment. Never consume a PR artifact in the publisher.
+
 ## Acceptance checks
 
 1. Start `pnpm dev`, wait for `/api/ready` through Astro, change a watched file on each side and verify that the services recover. Stop with Ctrl+C and confirm ports 4321, 4322 and 54329 are free and the Compose project is gone.
@@ -45,3 +51,5 @@ The [verification jobs](../../README.md#continuous-integration) cover code quali
 7. Push two commits together. Confirm that each SHA has its own quality, security and production jobs. A failure on one SHA must not cancel the other. Check the proposed merge on a pull request and the selected ref on a manual run.
 8. Run the [smoke test](../../tooling/smoke.sh) with the built image. Verify the HTTP responses and container restrictions, then confirm that the test containers, network and temporary volumes are gone. Leave the development cluster untouched.
 9. After a successful main push, pull `ghcr.io/cergmin/entrypact:development` and compare the revision label with the pushed tip. Verify each commit appears in the publication log in order. Failed checks, other refs, pull requests, manual runs and stale reruns must leave the tag unchanged. Confirm that no push targets `latest`.
+10. Verify rulesets, allowed action SHAs, external approval settings and environment branch controls through GitHub. Verify that PR and manual runs check out the event revision and skip exports and publication. Check that failed, skipped or cancelled checks fail the gate.
+11. Reject a missing, ambiguous, expired or modified archive before loading it. Check the repository, run, attempt, branch and head SHA independently of the image labels. Verify the archive digest and check source and revision labels before pushing.
