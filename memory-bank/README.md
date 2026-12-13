@@ -13,6 +13,8 @@ Start with the [product brief](product.md) and [current state](active.md). Use t
 | How do users sign in and who checks access? | [02 · Authentication and authorization](specs/02-auth.md) |
 | How do operators configure applications and roles? | [03 · Configuration and roles](specs/03-configuration.md) |
 | How are services started, stopped and packaged? | [04 · Development and production infrastructure](specs/04-infrastructure.md) |
+| How do I test behavior, security and screenshots? | [05 · Regression tests](specs/05-testing.md) |
+| How do users choose a language and region? | [06 · Language and region](specs/06-localization.md) |
 | How do I add a requirement? | [Spec template](specs/_template.md) and [update rules](../AGENTS.md) |
 | How do I reproduce the setup? | [Development guide](../README.md) and [deployment example](../example/README.md) |
 
